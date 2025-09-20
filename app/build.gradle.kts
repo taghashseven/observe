@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)   // ✅ use the alias
+    kotlin("plugin.serialization") version "1.9.0" // match your Kotlin version
 }
 
 android {
@@ -56,4 +58,22 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+
+    // room
+    val roomVersion = "2.6.1"
+
+    // Room runtime
+    implementation("androidx.room:room-runtime:$roomVersion")
+
+    // Kotlin extensions (coroutines, Flow support)
+    implementation("androidx.room:room-ktx:$roomVersion")
+
+    // Room compiler with KSP (instead of kapt)
+    ksp("androidx.room:room-compiler:$roomVersion")
+
+
+    // serialization
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.0")
 }
+
