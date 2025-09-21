@@ -53,6 +53,7 @@ import java.time.format.DateTimeFormatter
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoutineListScreen(
+    modifier: Modifier ,
     viewModel: HabitViewModel,
     onEditRoutine: (Routine?) -> Unit,
     onNavigateBack: () -> Unit
@@ -182,7 +183,6 @@ private fun RoutineItem(
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Delete routine",
-                        tint = MaterialTheme.colorScheme.error
                     )
                 }
             }
@@ -254,6 +254,7 @@ fun PreviewListScreen(){
     )
     ObserveTheme {
         RoutineListScreen(
+            modifier = Modifier,
             viewModel = habitViewModel,
             onEditRoutine = {},
             onNavigateBack = {}

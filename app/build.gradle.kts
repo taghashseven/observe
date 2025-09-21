@@ -59,6 +59,9 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
+    // icons
+    implementation(libs.androidx.compose.material3)
+
 
     // room
     val roomVersion = "2.6.1"
