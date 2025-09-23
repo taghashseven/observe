@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -11,15 +12,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import co.zw.floki.observe.ui.habit.HabitViewModel
-import co.zw.floki.observe.ui.habit.RoutineListScreen
-import co.zw.floki.observe.ui.habit.mockHabitViewMode
+import co.zw.floki.observe.ui.habit.HabitViewModelFactory
+import co.zw.floki.observe.ui.roadMap.RoadMapViewModel
+import co.zw.floki.observe.ui.roadMap.RoadMapViewModelFactory
 import co.zw.floki.observe.ui.theme.ObserveTheme
 
 class MainActivity : ComponentActivity() {
 
+    // habit view model
+    private val habitViewModel: HabitViewModel by viewModels {
+        HabitViewModelFactory()
+    }
+
+    val roadMapViewModel : RoadMapViewModel by viewModels {
+        RoadMapViewModelFactory()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,30 +35,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             ObserveTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    RoutineListScreen(
+                    AppNavigation(
                         modifier = Modifier.padding(innerPadding),
-                        mockHabitViewMode ,
-                        {} ,
-                        {}
+                        routineViewModel = habitViewModel,
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    ObserveTheme {
-        Greeting("Android")
     }
 }

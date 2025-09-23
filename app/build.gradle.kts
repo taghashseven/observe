@@ -78,5 +78,10 @@ dependencies {
 
     // serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.0")
+
+    implementation("org.jetbrains.compose.material:material-icons-extended:1.7.3")
+
+    // navigation component
+    implementation("androidx.navigation:navigation-compose:2.9.4")
 }
 

@@ -316,7 +316,7 @@ fun RoutineEditScreen(
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            viewModel.deleteRoutine(existingRoutine.name)
+//                            viewModel.deleteRoutine(existingRoutine.name)
                             onNavigateBack()
                         }
                     ) {

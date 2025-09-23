@@ -2,6 +2,7 @@ package co.zw.floki.observe.data.habits
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -10,6 +11,7 @@ import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
 
 @Entity(tableName = "routines")
@@ -23,36 +25,54 @@ data class Routine (
 
 val sampleRoutines = listOf(
     Routine(
-        name = "Morning Workout",
-        description = "30 minutes of cardio and strength training",
-        weight = 5,
-        reminder = LocalDateTime.now().withHour(6).withMinute(30)
+        name = "Brush teeth",
+        description = "Brush teeth in the morning",
+        weight = 1
     ),
     Routine(
-        name = "Study Session",
-        description = "2 hours of focused study on Android development",
-        weight = 4,
-        reminder = LocalDateTime.now().withHour(9).withMinute(0)
+        name = "Breakfast",
+        description = "Morning meal to start the day",
+        weight = 1
     ),
     Routine(
-        name = "Lunch Break",
-        description = "Healthy meal and relaxation",
-        weight = 2,
-        reminder = LocalDateTime.now().withHour(13).withMinute(0)
+        name = "Break",
+        description = "Short rest during the day",
+        weight = 1
     ),
     Routine(
-        name = "Evening Walk",
-        description = "1 hour walk in the park",
-        weight = 3,
-        reminder = LocalDateTime.now().withHour(18).withMinute(30)
+        name = "Lunch",
+        description = "Afternoon meal",
+        weight = 1
     ),
     Routine(
-        name = "Reading",
-        description = "Read 20 pages of a book",
-        weight = 1,
-        reminder = LocalDateTime.now().withHour(21).withMinute(0)
+        name = "Dinner",
+        description = "Evening meal",
+        weight = 1
+    ),
+    Routine(
+        name = "Wash face",
+        description = "Wash face to refresh",
+        weight = 1
+    ),
+    Routine(
+        name = "Take a bath",
+        description = "Full body wash",
+        weight = 1
+    ),
+    Routine(
+        name = "Study",
+        description = "Spend time learning or revising",
+        weight = 2
+    ),
+    Routine(
+        name = "Exercise",
+        description = "Workout or physical activity",
+        weight = 2
     )
 )
+
+
+
 
 @Dao
 interface RoutineDao {
@@ -63,8 +83,8 @@ interface RoutineDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(routine : Routine)
 
-    @Query("DELETE FROM routines WHERE name = :name")
-    suspend fun delete(name : String)
+    @Delete
+    suspend fun delete(routine : Routine)
 
 }
 
@@ -75,7 +95,7 @@ interface RoutineRepository {
 
     suspend fun insert(routine : Routine) : Result<Unit>
 
-    suspend fun delete(name : String) : Result<Unit>
+    suspend fun delete(routine : Routine) : Result<Unit>
 }
 
 val mockRoutineRepository = object : RoutineRepository {
@@ -89,8 +109,8 @@ val mockRoutineRepository = object : RoutineRepository {
         return Result.success(Unit)
     }
 
-    override suspend fun delete(name: String): Result<Unit> {
-        flow.value = flow.value.filter { it.name != name }
+    override suspend fun delete(routine: Routine): Result<Unit> {
+        flow.value = flow.value.filter { it != routine }
         return Result.success(Unit)
     }
 
@@ -110,9 +130,9 @@ class RoutineRepositoryImpl (
         }
 
 
-    override suspend fun delete(name: String) : Result<Unit> =
+    override suspend fun delete(routine: Routine) : Result<Unit> =
         try {
-            dao.delete(name)
+            dao.delete(routine)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

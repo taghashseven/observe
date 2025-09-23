@@ -53,7 +53,7 @@ import java.time.format.DateTimeFormatter
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoutineListScreen(
-    modifier: Modifier ,
+    modifier: Modifier = Modifier,
     viewModel: HabitViewModel,
     onEditRoutine: (Routine?) -> Unit,
     onNavigateBack: () -> Unit

@@ -1,5 +1,6 @@
 package co.zw.floki.observe.data.habits
 
+import android.util.Log
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Entity
@@ -9,9 +10,12 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.LocalDateTime
-
 
 @Entity(tableName = "routines_day")
 data class RoutineDay(
@@ -44,8 +48,6 @@ val sampleRoutineDays = listOf(
     )
 )
 
-
-
 @Dao
 interface RoutineDayDao {
 
@@ -55,6 +57,10 @@ interface RoutineDayDao {
     // get all
     @Query("SELECT * FROM routines_day")
     fun getAll() : Flow<List<RoutineDay>>
+
+
+    @Query("SELECT * FROM routines_day WHERE date = :date")
+    fun getToday(date: LocalDate): Flow<RoutineDay?>
 
 
     //insert
@@ -74,6 +80,8 @@ interface RoutineDayRepository {
 
     suspend fun insert(routineDay: RoutineDay) : Result<Unit>
     suspend fun delete(routineDay: RoutineDay) : Result<Unit>
+
+    fun getToday() : Flow<RoutineDay>
 }
 
 val mockRoutineDayRepository = object : RoutineDayRepository {
@@ -99,11 +107,19 @@ val mockRoutineDayRepository = object : RoutineDayRepository {
         return Result.success(Unit)
     }
 
+    override fun getToday(): Flow<RoutineDay> {
+        var date = LocalDate.now()
+       return flow.map { it.first { it.date == date } }
+    }
+
 }
 
 class RoutineDayRepositoryImpl(
     private val dao: RoutineDayDao
 ) : RoutineDayRepository {
+
+    val flow : Flow<RoutineDay> = MutableStateFlow(RoutineDay())
+
 
     override fun getAll(): Flow<List<RoutineDay>> = dao.getAll()
 
@@ -115,6 +131,7 @@ class RoutineDayRepositoryImpl(
             dao.insert(routineDay)
             Result.success(Unit)
         } catch (e: Exception) {
+            Log.d("RoutineDayRepositoryImpl", "error : $e")
             Result.failure(e)
         }
 
@@ -125,4 +142,10 @@ class RoutineDayRepositoryImpl(
         } catch (e: Exception) {
             Result.failure(e)
         }
+
+    override fun getToday(): Flow<RoutineDay> {
+        val date = LocalDate.now()
+        return dao.getToday(date).map { it ?: RoutineDay(date = date) }
+    }
+
 }

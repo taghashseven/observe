@@ -5,6 +5,11 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.TypeConverter
+import co.zw.floki.observe.data.roadMap.Course
+import co.zw.floki.observe.data.roadMap.CourseDao
+import co.zw.floki.observe.data.roadMap.Node
+import co.zw.floki.observe.data.roadMap.RoadmapNode
+import co.zw.floki.observe.data.roadMap.RoadmapNodeDao
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -33,10 +38,23 @@ object Converters {
 
     // List<Routine>
     @TypeConverter
-    fun fromRoutineList(value: List<Routine>?): String? = json.encodeToString(value ?: emptyList())
+    fun fromRoutineList(list: List<Routine>?): String? =
+        list?.joinToString(separator = ";") { routine ->
+            "${routine.name},${routine.description},${routine.weight},${routine.reminder}"
+        }
 
     @TypeConverter
-    fun toRoutineList(value: String?): List<Routine> = value?.let { json.decodeFromString(it) } ?: emptyList()
+    fun toRoutineList(value: String?): List<Routine> =
+        value?.split(";")?.mapNotNull { entry ->
+            val parts = entry.split(",")
+            if (parts.size < 4) return@mapNotNull null
+            Routine(
+                name = parts[0],
+                description = parts[1],
+                weight = parts[2].toInt(),
+                reminder = parts[3].takeIf { it.isNotEmpty() }?.let { LocalDateTime.parse(it) }
+            )
+        } ?: emptyList()
 
     // List<Boolean>
     @TypeConverter
@@ -55,18 +73,42 @@ object Converters {
     fun fromStringList(value : String) : List<String> {
         return json.decodeFromString(value)
     }
+
+    // for a course
+
+
+    @TypeConverter
+    fun fromCourse(course: Course?): String? = course?.let { json.encodeToString(it) }
+
+    @TypeConverter
+    fun toCourse(value: String?): Course? = value?.let { json.decodeFromString(it) }
+
+    // for node
+    @TypeConverter
+    fun fromNodeList(children: MutableList<Node>?): String =
+        json.encodeToString(children ?: mutableListOf())
+
+    @TypeConverter
+    fun toNodeList(value: String?): MutableList<Node> =
+        value?.let { json.decodeFromString(it) } ?: mutableListOf()
 }
 
 
 @Database(
-    entities = [RoutineDay::class , Routine::class],
-    version = 1,
+    entities = [
+        RoutineDay::class,
+        RoadmapNode::class,
+        Course::class,
+        Routine::class],
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun routineDayDao(): RoutineDayDao
     abstract fun routineDao(): RoutineDao
+    abstract fun roadmapNodeDao(): RoadmapNodeDao
+    abstract fun courseDao(): CourseDao
 
 
     companion object {
