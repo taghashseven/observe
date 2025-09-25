@@ -12,11 +12,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import co.zw.floki.observe.ui.aboutMe.AboutMeViewModel
+import co.zw.floki.observe.ui.aboutMe.AboutMeViewModelFactory
 import co.zw.floki.observe.ui.habit.HabitViewModel
 import co.zw.floki.observe.ui.habit.HabitViewModelFactory
 import co.zw.floki.observe.ui.roadMap.RoadMapViewModel
 import co.zw.floki.observe.ui.roadMap.RoadMapViewModelFactory
 import co.zw.floki.observe.ui.theme.ObserveTheme
+import co.zw.floki.observe.ui.thing.ThingsViewModel
+import co.zw.floki.observe.ui.thing.ThingsViewModelFactory
 
 class MainActivity : ComponentActivity() {
 
@@ -24,9 +28,17 @@ class MainActivity : ComponentActivity() {
     private val habitViewModel: HabitViewModel by viewModels {
         HabitViewModelFactory()
     }
+    private val thingsViewModel : ThingsViewModel by viewModels {
+        ThingsViewModelFactory()
+    }
+
 
     val roadMapViewModel : RoadMapViewModel by viewModels {
         RoadMapViewModelFactory()
+    }
+
+    private val aboutMeViewModel : AboutMeViewModel by viewModels {
+        AboutMeViewModelFactory()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,6 +50,8 @@ class MainActivity : ComponentActivity() {
                     AppNavigation(
                         modifier = Modifier.padding(innerPadding),
                         routineViewModel = habitViewModel,
+                        thingsViewModel = thingsViewModel ,
+                        aboutMeViewModel = aboutMeViewModel
                     )
                 }
             }

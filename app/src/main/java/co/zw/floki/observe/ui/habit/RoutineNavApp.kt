@@ -14,7 +14,7 @@ fun RoutineNavApp(
 ) {
     val screen = routineViewModel.uiState.collectAsState().value.screen
 
-    BackHandler (enabled = true){
+    BackHandler (screen != RoutineScreen.HomeScreen){
         routineViewModel.onBackButton()
     }
 

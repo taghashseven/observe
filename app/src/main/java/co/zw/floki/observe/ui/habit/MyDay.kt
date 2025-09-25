@@ -60,10 +60,9 @@ fun MyDayScreen(
     viewModel: HabitViewModel,
     onEditRoutines: () -> Unit
 ) {
-    val todayRoutineDay by viewModel.currentSelectedDay.collectAsState(RoutineDay(date = LocalDate.now()))
-    Log.d("todayRoutineDay" , todayRoutineDay.toString())
-    val completedCount = todayRoutineDay?.routineDone?.size ?: 0
-    val totalCount = todayRoutineDay?.routine?.size ?: 0
+    val todayRoutineDay by viewModel.currentSelectedDay.collectAsState()
+    val completedCount = todayRoutineDay.routineDone.size
+    val totalCount = todayRoutineDay.routine.size
     val progress = if (totalCount > 0) completedCount.toFloat() / totalCount else 0f
 
     Column(
@@ -98,7 +97,7 @@ fun MyDayScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = todayRoutineDay!!.date.format(DateTimeFormatter.ofPattern("EEEE, MMM dd, yyyy")),
+                            text = todayRoutineDay.date.format(DateTimeFormatter.ofPattern("EEEE, MMM dd, yyyy")),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
@@ -160,30 +159,6 @@ fun MyDayScreen(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // Circular Progress
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator(
-                                    progress = progress,
-                                    modifier = Modifier.size(60.dp),
-                                    strokeWidth = 4.dp,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    strokeCap = StrokeCap.Round
-                                )
-                                Text(
-                                    text = "${(progress * 100).toInt()}%",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
                     }
                 } else {
                     Text(
@@ -204,17 +179,17 @@ fun MyDayScreen(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(todayRoutineDay!!.routine) { routine ->
+                items(todayRoutineDay.routine) { routine ->
                     RoutineItem(
                         routine = routine,
-                        isDone = todayRoutineDay!!.routineDone.contains(routine.name),
+                        isDone = todayRoutineDay.routineDone.contains(routine.name),
                         onToggle = { completed ->
                             val updatedDoneList = if (completed) {
-                                todayRoutineDay!!.routineDone + routine.name
+                                todayRoutineDay.routineDone + routine.name
                             } else {
-                                todayRoutineDay!!.routineDone - routine.name
+                                todayRoutineDay.routineDone - routine.name
                             }
-                            val updatedRoutineDay = todayRoutineDay!!.copy(routineDone = updatedDoneList)
+                            val updatedRoutineDay = todayRoutineDay.copy(routineDone = updatedDoneList)
                             viewModel.insertRoutineDay(updatedRoutineDay)
                         }
                     )

@@ -42,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.zw.floki.observe.data.habits.Routine
+import co.zw.floki.observe.data.habits.RoutineDay
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -55,7 +56,7 @@ fun RoutineHomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val routines by viewModel.routines.collectAsState()
-    val todayRoutineDay by viewModel.today.collectAsState(initial = null)
+    val todayRoutineDay by viewModel.today.collectAsState(RoutineDay())
 
     LazyColumn(
         modifier = Modifier
@@ -71,9 +72,12 @@ fun RoutineHomeScreen(
 
             // Today's Progress Card
             TodayProgressCard(
-                completedTasks = todayRoutineDay?.routineDone?.size ?: 0,
+                completedTasks = todayRoutineDay.routineDone.size,
                 totalTasks = routines.size,
-                onNavigateToMyDay = onNavigateToMyDay
+                onNavigateToMyDay = {
+                    viewModel.navTo(RoutineScreen.MyDayScreen)
+                    viewModel.setSelectedDay(todayRoutineDay)
+                }
             )
 
             Spacer(modifier = Modifier.height(24.dp))
