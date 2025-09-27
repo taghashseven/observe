@@ -55,7 +55,6 @@ import java.time.format.DateTimeFormatter
 fun RoutineListScreen(
     modifier: Modifier = Modifier,
     viewModel: HabitViewModel,
-    onEditRoutine: (Routine?) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val routines by viewModel.routines.collectAsStateWithLifecycle()
@@ -70,7 +69,9 @@ fun RoutineListScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { onEditRoutine(null) }) {
+                    IconButton(onClick = {
+                        viewModel.navTo(RoutineScreen.RoutineEditScreen)
+                    }) {
                         Icon(Icons.Default.Add, contentDescription = "Add Routine")
                     }
                 }
@@ -78,9 +79,13 @@ fun RoutineListScreen(
         }
     ) { padding ->
         if (routines.isEmpty()) {
-            EmptyRoutinesView(onAddRoutine = { onEditRoutine(null) }, padding = padding)
+            EmptyRoutinesView(onAddRoutine = {
+                viewModel.navTo(RoutineScreen.RoutineEditScreen)
+            }, padding = padding)
         } else {
-            RoutinesListView(routines = routines, onEditRoutine = onEditRoutine, padding = padding)
+            RoutinesListView(routines = routines, onEditRoutine = {
+                viewModel.navTo(RoutineScreen.RoutineEditScreen)
+            }, padding = padding)
         }
     }
 }
@@ -248,15 +253,11 @@ private fun DeleteRoutineDialog(
 @Preview
 @Composable
 fun PreviewListScreen(){
-    val habitViewModel = HabitViewModel(
-        routineRepository = mockRoutineRepository,
-        routineDayRepository = mockRoutineDayRepository
-    )
+
     ObserveTheme {
         RoutineListScreen(
             modifier = Modifier,
-            viewModel = habitViewModel,
-            onEditRoutine = {},
+            viewModel = mockHabitViewMode,
             onNavigateBack = {}
         )
 

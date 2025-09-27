@@ -78,30 +78,33 @@ data class HabitUiState(
 )
 
 
-class HabitViewModel (
+class HabitViewModel(
     private val routineRepository: RoutineRepository,
     private val routineDayRepository: RoutineDayRepository
-): ViewModel() {
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HabitUiState())
     val uiState = _uiState.asStateFlow()
 
-    //  routine
+    // routines
     val routines = routineRepository.getAll()
         .onEach {
-            // remove error
-            _uiState.value = _uiState.value.copy(
-                routineState = _uiState.value.routineState.copy(
-                    allRoutineState = State.Success ,
+            _uiState.update {
+                it.copy(
+                    routineState = it.routineState.copy(
+                        allRoutineState = State.Success
+                    )
                 )
-            )
+            }
         }
-        .catch {
-            _uiState.value = _uiState.value.copy(
-                routineState = _uiState.value.routineState.copy(
-                    allRoutineState = State.Error(it.message ?: "Unknown error")
+        .catch { e ->
+            _uiState.update {
+                it.copy(
+                    routineState = it.routineState.copy(
+                        allRoutineState = State.Error(e.message ?: "Unknown error")
+                    )
                 )
-            )
+            }
         }
         .stateIn(
             scope = viewModelScope,
@@ -109,11 +112,11 @@ class HabitViewModel (
             initialValue = emptyList()
         )
 
-    // this needs error handling // please fix me
-    private val _currentSelectedDay = MutableStateFlow<RoutineDay>(RoutineDay(LocalDate.now()))
+    // selected day — always has a value (default = today)
+    private val _currentSelectedDay = MutableStateFlow(RoutineDay(LocalDate.now()))
     val currentSelectedDay = _currentSelectedDay.asStateFlow()
 
-    // routine day
+    // all routine days
     val routineDays = routineDayRepository.getAll()
         .stateIn(
             scope = viewModelScope,
@@ -121,129 +124,150 @@ class HabitViewModel (
             initialValue = emptyList()
         )
 
+    init {
+        // fetch today from repo and update state
+        viewModelScope.launch {
+            routineDayRepository.getToday()
+                .catch { e ->
+                    _uiState.update {
+                        it.copy(todayDayState = State.Error(e.message ?: "Failed to fetch today"))
+                    }
+                }
+                .collect { today ->
+                    _currentSelectedDay.value = today
+                    _uiState.update {
+                        it.copy(todayDayState = State.Success)
+                    }
+                    Log.d("my day testing " , today.toString())
+                }
+        }
+    }
 
-    val today: Flow<RoutineDay> = routineDayRepository.getToday()
+    // update selected day and persist it
+    fun updateSelectedDay(routineDay: RoutineDay) {
+        _currentSelectedDay.value = routineDay
+        insertRoutineDay(routineDay)
+    }
 
+    // set only in-memory, without persistence
+    fun setSelectedDay(routineDay: RoutineDay) {
+        _currentSelectedDay.value = routineDay
+    }
 
     // insert routine
-    fun insertRoutine(routine: Routine){
-
-        // set this routine into loading state
-        _uiState.value = _uiState.value.copy(
-            routineState = _uiState.value.routineState.copy(
-                eachRoutineLoading = _uiState.value.routineState.eachRoutineLoading + routine
+    fun insertRoutine(routine: Routine) {
+        _uiState.update {
+            it.copy(
+                routineState = it.routineState.copy(
+                    eachRoutineLoading = it.routineState.eachRoutineLoading + routine
+                )
             )
-        )
+        }
 
         viewModelScope.launch {
             routineRepository.insert(routine)
                 .onSuccess {
-                    // handle success
-                    _uiState.value = _uiState.value.copy(
-                        routineState = _uiState.value.routineState.copy(
-                            eachRoutineError = _uiState.value.routineState.eachRoutineError - routine ,
-                            eachRoutineLoading = _uiState.value.routineState.eachRoutineLoading - routine
+                    _uiState.update {
+                        it.copy(
+                            routineState = it.routineState.copy(
+                                eachRoutineLoading = it.routineState.eachRoutineLoading - routine,
+                                eachRoutineError = it.routineState.eachRoutineError - routine
+                            )
                         )
-                    )
+                    }
                 }
                 .onFailure {
-                    // handle failure
-                    _uiState.value = _uiState.value.copy(
-                        routineState = _uiState.value.routineState.copy(
-                            eachRoutineError = _uiState.value.routineState.eachRoutineError + (routine to "unknown error" ) ,
-                            eachRoutineLoading = _uiState.value.routineState.eachRoutineLoading - routine
+                    _uiState.update {
+                        it.copy(
+                            routineState = it.routineState.copy(
+                                eachRoutineLoading = it.routineState.eachRoutineLoading - routine,
+                                eachRoutineError = it.routineState.eachRoutineError + (routine to "Unknown error")
+                            )
                         )
-                    )
+                    }
                 }
-
-
         }
     }
 
     // delete routine
-    fun deleteRoutine(routine: Routine){
-        // set this routine into loading state
-        _uiState.value = _uiState.value.copy(
-            routineState = _uiState.value.routineState.copy(
-                eachRoutineLoading = _uiState.value.routineState.eachRoutineLoading + routine
+    fun deleteRoutine(routine: Routine) {
+        _uiState.update {
+            it.copy(
+                routineState = it.routineState.copy(
+                    eachRoutineLoading = it.routineState.eachRoutineLoading + routine
+                )
             )
-        )
+        }
 
         viewModelScope.launch {
             routineRepository.delete(routine)
                 .onSuccess {
-                    // handle success
-                    _uiState.value = _uiState.value.copy(
-                        routineState = _uiState.value.routineState.copy(
-                            eachRoutineError = _uiState.value.routineState.eachRoutineError - routine ,
-                            eachRoutineLoading = _uiState.value.routineState.eachRoutineLoading - routine
+                    _uiState.update {
+                        it.copy(
+                            routineState = it.routineState.copy(
+                                eachRoutineLoading = it.routineState.eachRoutineLoading - routine,
+                                eachRoutineError = it.routineState.eachRoutineError - routine
+                            )
                         )
-                    )
+                    }
                 }
                 .onFailure {
-                    _uiState.value = _uiState.value.copy(
-                        routineState = _uiState.value.routineState.copy(
-                            eachRoutineError = _uiState.value.routineState.eachRoutineError + (routine to "unknown error" ) ,
-                            eachRoutineLoading = _uiState.value.routineState.eachRoutineLoading - routine
+                    _uiState.update {
+                        it.copy(
+                            routineState = it.routineState.copy(
+                                eachRoutineLoading = it.routineState.eachRoutineLoading - routine,
+                                eachRoutineError = it.routineState.eachRoutineError + (routine to "Unknown error")
+                            )
                         )
-                    )
+                    }
                 }
         }
     }
 
-
     // insert routine day
-   fun insertRoutineDay(routineDay: RoutineDay) {
-
-       // set it to loading
-       _uiState.update {
-           it.copy(
-               routineDayState = it.routineDayState.copy(
-                   eachRoutineDayLoading = it.routineDayState.eachRoutineDayLoading + routineDay
-               )
-           )
-       }
+    fun insertRoutineDay(routineDay: RoutineDay) {
+        _uiState.update {
+            it.copy(
+                routineDayState = it.routineDayState.copy(
+                    eachRoutineDayLoading = it.routineDayState.eachRoutineDayLoading + routineDay
+                )
+            )
+        }
 
         viewModelScope.launch {
             routineDayRepository.insert(routineDay)
                 .onSuccess {
-                    // handle success
                     _uiState.update {
                         it.copy(
                             routineDayState = it.routineDayState.copy(
-                                eachRoutineDayLoading = it.routineDayState.eachRoutineDayLoading - routineDay ,
+                                eachRoutineDayLoading = it.routineDayState.eachRoutineDayLoading - routineDay,
                                 eachRoutineDayError = it.routineDayState.eachRoutineDayError - routineDay
                             )
                         )
                     }
                 }
                 .onFailure {
-                    // handle failure
                     _uiState.update {
                         it.copy(
                             routineDayState = it.routineDayState.copy(
-                                eachRoutineDayLoading = it.routineDayState.eachRoutineDayLoading - routineDay ,
-                                eachRoutineDayError = it.routineDayState.eachRoutineDayError + (routineDay to "unknown error")
+                                eachRoutineDayLoading = it.routineDayState.eachRoutineDayLoading - routineDay,
+                                eachRoutineDayError = it.routineDayState.eachRoutineDayError + (routineDay to "Unknown error")
                             )
                         )
                     }
-
                 }
         }
-
-
     }
 
     // delete routine day
-   fun deleteRoutineDay(routineDay: RoutineDay) {
-       // loading
-       _uiState.update {
-           it.copy(
-               routineDayState = it.routineDayState.copy(
-                   eachRoutineDayLoading = it.routineDayState.eachRoutineDayLoading + routineDay
-               )
-           )
-       }
+    fun deleteRoutineDay(routineDay: RoutineDay) {
+        _uiState.update {
+            it.copy(
+                routineDayState = it.routineDayState.copy(
+                    eachRoutineDayLoading = it.routineDayState.eachRoutineDayLoading + routineDay
+                )
+            )
+        }
 
         viewModelScope.launch {
             routineDayRepository.delete(routineDay)
@@ -251,7 +275,7 @@ class HabitViewModel (
                     _uiState.update {
                         it.copy(
                             routineDayState = it.routineDayState.copy(
-                                eachRoutineDayLoading = it.routineDayState.eachRoutineDayLoading - routineDay ,
+                                eachRoutineDayLoading = it.routineDayState.eachRoutineDayLoading - routineDay,
                                 eachRoutineDayError = it.routineDayState.eachRoutineDayError - routineDay
                             )
                         )
@@ -261,79 +285,39 @@ class HabitViewModel (
                     _uiState.update {
                         it.copy(
                             routineDayState = it.routineDayState.copy(
-                                eachRoutineDayLoading = it.routineDayState.eachRoutineDayLoading - routineDay ,
-                                eachRoutineDayError = it.routineDayState.eachRoutineDayError + (routineDay to "unknown error")
+                                eachRoutineDayLoading = it.routineDayState.eachRoutineDayLoading - routineDay,
+                                eachRoutineDayError = it.routineDayState.eachRoutineDayError + (routineDay to "Unknown error")
                             )
                         )
                     }
                 }
         }
-   }
-
-
-    // on navback
-    // Stack to maintain navigation history
-    private val navigationStack = mutableListOf<RoutineScreen>().apply {
-        add(RoutineScreen.HomeScreen) // Start with home screen
     }
+
+    // navigation stack
+    private val navigationStack = mutableListOf(RoutineScreen.HomeScreen)
 
     fun navTo(screen: RoutineScreen) {
         navigationStack.add(screen)
-        _uiState.update {
-            it.copy(screen = screen)
-        }
+        _uiState.update { it.copy(screen = screen) }
     }
 
     fun onBackButton() {
         if (navigationStack.size > 1) {
-            // Remove current screen
-            navigationStack.removeAt(navigationStack.size - 1)
-            // Go to previous screen
-            val previousScreen = navigationStack.last()
-            _uiState.update {
-                it.copy(screen = previousScreen)
-            }
-        }
-        else {
-            // If only home screen remains, use the logical back navigation
-            val currentScreen = _uiState.value.screen
-            val previousScreen = currentScreen.getPreviousScreen()
-            previousScreen?.let { screen ->
+            navigationStack.drop(navigationStack.size - 1)
+            _uiState.update { it.copy(screen = navigationStack.last()) }
+        } else {
+            val previousScreen = _uiState.value.screen.getPreviousScreen()
+            previousScreen?.let {
                 navigationStack.clear()
-                navigationStack.add(screen)
-                _uiState.update {
-                    it.copy(screen = screen)
-                }
+                navigationStack.add(it)
+                _uiState.update { state -> state.copy(screen = it) }
             }
         }
-    }
-
-    //
-    fun setCurrentSelectedDay(routineDay: RoutineDay) {
-        _currentSelectedDay.value = routineDay
-    }
-
-    // setup initial selected value
-    init {
-        viewModelScope.launch {
-            // if routine table is empty enter some data
-            _currentSelectedDay.value = routineDayRepository.getToday()
-                .first()
-        }
-    }
-
-    // there is need of error handing
-    // update selected day
-    fun updateSelectedDay(routineDay: RoutineDay) {
-        _currentSelectedDay.value = routineDay
-        // insert the day
-        insertRoutineDay(routineDay)
-    }
-
-    fun setSelectedDay(routineDay: RoutineDay) {
-        _currentSelectedDay.value = routineDay
+        _uiState.update { it.copy(screen = RoutineScreen.HomeScreen ) }
     }
 }
+
 
 class HabitViewModelFactory : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {

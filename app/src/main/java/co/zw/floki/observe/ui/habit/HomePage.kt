@@ -56,7 +56,7 @@ fun RoutineHomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val routines by viewModel.routines.collectAsState()
-    val todayRoutineDay by viewModel.today.collectAsState(RoutineDay())
+    val todayRoutineDay by viewModel.currentSelectedDay.collectAsState()
 
     LazyColumn(
         modifier = Modifier

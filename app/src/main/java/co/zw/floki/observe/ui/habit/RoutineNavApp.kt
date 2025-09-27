@@ -18,6 +18,7 @@ fun RoutineNavApp(
         routineViewModel.onBackButton()
     }
 
+
     when (screen) {
         RoutineScreen.HomeScreen -> RoutineHomeScreen(
             viewModel = routineViewModel,
@@ -27,9 +28,6 @@ fun RoutineNavApp(
         )
         RoutineScreen.RoutineListScreen -> RoutineListScreen(
             viewModel = routineViewModel,
-            onEditRoutine = { routine ->
-                routineViewModel.navTo(RoutineScreen.RoutineEditScreen)
-            },
             onNavigateBack = { routineViewModel.navTo(RoutineScreen.HomeScreen) }
         )
         RoutineScreen.RoutineEditScreen -> RoutineEditScreen(

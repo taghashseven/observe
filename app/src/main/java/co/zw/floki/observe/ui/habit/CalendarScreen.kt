@@ -65,7 +65,6 @@ fun CalendarScreen(
     habitViewModel: HabitViewModel = viewModel()
 ) {
     // Get the current state from the view model
-    val uiState by habitViewModel.uiState.collectAsState()
     val routineDays by habitViewModel.routineDays.collectAsState()
 
     // State for the currently selected date
@@ -77,45 +76,23 @@ fun CalendarScreen(
         routine = emptyList()
     )
 
-    // Handle back navigation
-    BackHandler {
-        habitViewModel.onBackButton()
-    }
-
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // Top app bar
-        TopAppBar(
-            title = { Text("Calendar") },
-            navigationIcon = {
-                IconButton(onClick = { habitViewModel.onBackButton() }) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                }
-            },
-        )
 
-        // Calendar section (purple in the image)
+
+        // Calendar section
         Card(
             modifier = Modifier
                 .fillMaxWidth() ,
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF9C27B0)), // Purple
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
             Column(
                 modifier = Modifier
                     .padding(16.dp)
             ) {
-                Text(
-                    text = "calendar",
-                    color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-
                 // Calendar implementation
                 CalendarView(
                     selectedDate = selectedDate,
@@ -132,7 +109,7 @@ fun CalendarScreen(
         RoutineDayPreview(
             routineDay = selectedRoutineDay ,
             onClick = {
-                habitViewModel.setCurrentSelectedDay(selectedRoutineDay)
+                habitViewModel.setSelectedDay(selectedRoutineDay)
                 habitViewModel.navTo(RoutineScreen.MyDayScreen)
                 Log.d("selected day " , selectedDate.toString())
             }

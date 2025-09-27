@@ -1,6 +1,9 @@
 package co.zw.floki.observe.ui.habit
 
 
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -229,6 +233,8 @@ fun RoutineEditScreen(
                             checked = hasReminder,
                             onCheckedChange = { hasReminder = it }
                         )
+
+                        AskForNotificationPermission()
                     }
 
                     if (hasReminder) {
@@ -276,6 +282,7 @@ fun RoutineEditScreen(
                     )
 
                     viewModel.insertRoutine(routine)
+                    viewModel.navTo(RoutineScreen.RoutineListScreen)
                     onSaveComplete()
                 },
                 modifier = Modifier
@@ -333,33 +340,50 @@ fun RoutineEditScreen(
     }
 }
 
+@Composable
+fun AskForNotificationPermission(){
+    val context = LocalContext.current
+
+    val askForPermissoin = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            // permission granted
+        } else {
+            // permission denied
+        }
+    }
+
+    val hasPermission = remember {
+        mutableStateOf(
+            context.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED
+        )
+    }
+
+    if (!hasPermission.value) {
+        LaunchedEffect(Unit) {
+            askForPermissoin.launch("android.permission.POST_NOTIFICATIONS")
+        }
+    }
+
+}
+
 @Preview
 @Composable
 fun PreviewRoutineEditScreen() {
-    val habitViewModel = HabitViewModel(
-        routineRepository = mockRoutineRepository,
-        routineDayRepository = mockRoutineDayRepository
-    )
+  
     ObserveTheme {
-        RoutineEditScreen(
-            viewModel = habitViewModel,
-            routineName = null,
-            onNavigateBack = {},
-            onSaveComplete = {}
-        )
+      mockHabitViewMode
     }
 }
 
 @Preview
 @Composable
 fun PreviewRoutineEditScreenWithData() {
-    val habitViewModel = HabitViewModel(
-        routineRepository = mockRoutineRepository,
-        routineDayRepository = mockRoutineDayRepository
-    )
+
     ObserveTheme {
         RoutineEditScreen(
-            viewModel = habitViewModel,
+            viewModel = mockHabitViewMode,
             routineName = "Morning Routine", // Assuming this exists in mock data
             onNavigateBack = {},
             onSaveComplete = {}

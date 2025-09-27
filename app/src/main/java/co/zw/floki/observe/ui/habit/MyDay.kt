@@ -60,10 +60,12 @@ fun MyDayScreen(
     viewModel: HabitViewModel,
     onEditRoutines: () -> Unit
 ) {
-    val todayRoutineDay by viewModel.currentSelectedDay.collectAsState()
-    val completedCount = todayRoutineDay.routineDone.size
-    val totalCount = todayRoutineDay.routine.size
+    val currentSelectedDay by viewModel.currentSelectedDay.collectAsState()
+    val completedCount = currentSelectedDay.routineDone.size
+    val totalCount = currentSelectedDay.routine.size
     val progress = if (totalCount > 0) completedCount.toFloat() / totalCount else 0f
+
+    Log.d("my day testing " , currentSelectedDay.toString())
 
     Column(
         modifier = modifier
@@ -72,14 +74,11 @@ fun MyDayScreen(
     ) {
         // Header Card
         Card(
-            modifier = Modifier
+            Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
+                .padding(16.dp), RoundedCornerShape(16.dp), CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant
-            )
+            ), CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
             Column(
                 modifier = Modifier.padding(16.dp)
@@ -97,7 +96,7 @@ fun MyDayScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = todayRoutineDay.date.format(DateTimeFormatter.ofPattern("EEEE, MMM dd, yyyy")),
+                            text = currentSelectedDay.date.format(DateTimeFormatter.ofPattern("EEEE, MMM dd, yyyy")),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
@@ -179,18 +178,18 @@ fun MyDayScreen(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(todayRoutineDay.routine) { routine ->
+                items(currentSelectedDay.routine) { routine ->
                     RoutineItem(
                         routine = routine,
-                        isDone = todayRoutineDay.routineDone.contains(routine.name),
+                        isDone = currentSelectedDay.routineDone.contains(routine.name),
                         onToggle = { completed ->
                             val updatedDoneList = if (completed) {
-                                todayRoutineDay.routineDone + routine.name
+                                currentSelectedDay.routineDone + routine.name
                             } else {
-                                todayRoutineDay.routineDone - routine.name
+                                currentSelectedDay.routineDone - routine.name
                             }
-                            val updatedRoutineDay = todayRoutineDay.copy(routineDone = updatedDoneList)
-                            viewModel.insertRoutineDay(updatedRoutineDay)
+                            val updatedRoutineDay = currentSelectedDay.copy(routineDone = updatedDoneList)
+                            viewModel.updateSelectedDay(updatedRoutineDay)
                         }
                     )
                 }

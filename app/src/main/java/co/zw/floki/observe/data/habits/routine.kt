@@ -8,19 +8,26 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import co.zw.floki.observe.util.LocalDateTimeSerializer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
 
 @Entity(tableName = "routines")
+@Serializable
 data class Routine (
     @PrimaryKey
+    @Required
     val name : String  = "",
+    @Required
     val description : String = "" ,
+    @Required
     val weight : Int = 0  ,
-    val reminder : LocalDateTime? = null ,
+    @Serializable(with = LocalDateTimeSerializer::class)
+    val reminder : LocalDateTime? = null
 )
 
 val sampleRoutines = listOf(

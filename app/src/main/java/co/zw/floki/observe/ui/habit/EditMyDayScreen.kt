@@ -50,7 +50,7 @@ fun EditScreen(
     onBack: () -> Unit
 ) {
     val allRoutines by viewModel.routines.collectAsState()
-    val todayRoutineDay by viewModel.currentSelectedDay.collectAsState(RoutineDay(date = LocalDate.now()))
+    val todayRoutineDay by viewModel.currentSelectedDay.collectAsState()
 
     Scaffold(
         topBar = {
@@ -108,7 +108,7 @@ fun EditScreen(
                                     if (isSelected){
                                         // remove it
                                         viewModel.updateSelectedDay(
-                                            todayRoutineDay!!.copy(
+                                            todayRoutineDay.copy(
                                                 routine = todayRoutineDay!!.routine.filter { it.name != routine.name }
                                             )
                                         )

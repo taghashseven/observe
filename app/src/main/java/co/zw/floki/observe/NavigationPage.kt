@@ -1,6 +1,9 @@
 package co.zw.floki.observe
 
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,8 +16,10 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -28,6 +33,7 @@ import co.zw.floki.observe.ui.aboutMe.AboutMeHomeScreen
 import co.zw.floki.observe.ui.aboutMe.AboutMeViewModel
 import co.zw.floki.observe.ui.habit.HabitViewModel
 import co.zw.floki.observe.ui.habit.RoutineNavApp
+import co.zw.floki.observe.ui.permissions.PermissionManager
 import co.zw.floki.observe.ui.thing.ThingsApp
 import co.zw.floki.observe.ui.thing.ThingsViewModel
 
@@ -37,6 +43,7 @@ sealed class Screen(val route: String, val title: String) {
     object Routine : Screen("routine", "My Routine")
     object Things : Screen("things", "Things to Observe")
     object AboutMe : Screen("aboutMe", "About Me")
+    object Test : Screen("test", "Test")
 }
 
 @Composable
@@ -48,6 +55,9 @@ fun AppNavigation(
 ) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    val context = LocalContext.current
+
+    PermissionManager("android.permission.POST_NOTIFICATIONS")
 
     if (currentRoute == Screen.Home.route) {
         // Only wrap home screen in Scaffold with navigation
@@ -74,7 +84,11 @@ fun AppNavigation(
             aboutMeViewModel = aboutMeViewModel,
             modifier = modifier
         )
+
+
     }
+
+
 }
 
 @Composable
@@ -101,6 +115,9 @@ fun NavigationHost(
         }
         composable ( Screen.AboutMe.route ) {
             AboutMeApp(viewModel = aboutMeViewModel)
+        }
+        composable(Screen.Test.route) {
+            TestOnly()
         }
     }
 }

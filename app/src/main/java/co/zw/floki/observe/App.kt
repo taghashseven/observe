@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.room.Room
 import co.zw.floki.observe.data.AppDatabase
 import co.zw.floki.observe.data.MIGRATION
+import co.zw.floki.observe.data.habits.DailyAlarmScheduler
 
 class App : Application() {
 
@@ -16,6 +17,7 @@ class App : Application() {
 
         super.onCreate()
 
+
         // Initialize Room database
         database = Room.databaseBuilder(
             applicationContext,
@@ -25,5 +27,9 @@ class App : Application() {
             .addMigrations(MIGRATION)
             .build()
         // if the routine table is empty, insert sample data
+
+
+        // setup alarm system
+        DailyAlarmScheduler.scheduleAlarm(this)
     }
 }

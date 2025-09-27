@@ -18,12 +18,14 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 @Entity(tableName = "routines_day")
+@Serializable
 data class RoutineDay(
     @PrimaryKey
     val date : LocalDate = LocalDate.now() ,
     val routine: List<Routine> = emptyList()  ,
     val routineDone : List<String> = emptyList()
 )
+
 
 // Multiple days example
 val sampleRoutineDays = listOf(
@@ -144,8 +146,13 @@ class RoutineDayRepositoryImpl(
         }
 
     override fun getToday(): Flow<RoutineDay> {
+
         val date = LocalDate.now()
-        return dao.getToday(date).map { it ?: RoutineDay(date = date) }
+        Log.d("my day testing : in repo" , date.toString())
+        return dao.getToday(date).map {
+            Log.d("my day testing : in repo" , it.toString())
+            it ?: RoutineDay(date = date)
+        }
     }
 
 }
