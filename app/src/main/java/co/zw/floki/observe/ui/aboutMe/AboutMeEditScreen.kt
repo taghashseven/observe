@@ -82,7 +82,6 @@ fun AboutMeEditScreen(
                             about = aboutText,
                             tags = tags
                         )
-
                         viewModel.insert(aboutMe)
                         viewModel.onBack()
                     }

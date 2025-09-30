@@ -1,17 +1,12 @@
 package co.zw.floki.observe.ui.habit
 
-import android.util.Log
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,24 +14,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.EventBusy
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,245 +39,291 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import co.zw.floki.observe.data.habits.Routine
 import co.zw.floki.observe.data.habits.RoutineDay
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-
+import java.time.format.TextStyle
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
-    modifier: Modifier = Modifier,
-    habitViewModel: HabitViewModel = viewModel()
+    onViewDay: (LocalDate) -> Unit,
+    routineViewModel: RoutineViewModel = viewModel(factory = RoutineViewModelFactory()),
+    routineDayViewModel: RoutineDayViewModel = viewModel(factory = RoutineDayViewModelFactory())
 ) {
-    // Get the current state from the view model
-    val routineDays by habitViewModel.routineDays.collectAsState()
-
-    // State for the currently selected date
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
+    var currentMonth by remember { mutableStateOf(YearMonth.now()) }
 
-    // Find the routine day for the selected date, if it exists
-    val selectedRoutineDay = routineDays.find { it.date == selectedDate } ?: RoutineDay(
+    val routines by routineViewModel.routines.collectAsState()
+    val routineDays by routineDayViewModel.routineDays.collectAsState()
+    var selectedDayRoutine = routineDays.find { it.date == selectedDate } ?: RoutineDay(
         date = selectedDate,
-        routine = emptyList()
     )
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-
-
-        // Calendar section
-        Card(
-            modifier = Modifier
-                .fillMaxWidth() ,
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .padding(16.dp)
-            ) {
-                // Calendar implementation
-                CalendarView(
-                    selectedDate = selectedDate,
-                    onDateSelected = { date ->
-                        selectedDate = date
-                    },
-                    routineDays = routineDays
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        RoutineDayPreview(
-            routineDay = selectedRoutineDay ,
-            onClick = {
-                habitViewModel.setSelectedDay(selectedRoutineDay)
-                habitViewModel.navTo(RoutineScreen.MyDayScreen)
-                Log.d("selected day " , selectedDate.toString())
-            }
+    LaunchedEffect(selectedDate) {
+        // Set current day when date changes selectedDayRoutine?.let {
+        selectedDayRoutine = routineDays.find { it.date == selectedDate } ?: RoutineDay(
+            date = selectedDate,
         )
-
-    }
-}
-
-@Preview
-@Composable
-fun CalendarScreenPreview() {
-    CalendarScreen()
-}
-
-@Composable
-fun CalendarView(
-    selectedDate: LocalDate,
-    onDateSelected: (LocalDate) -> Unit,
-    routineDays: List<RoutineDay>,
-    modifier: Modifier = Modifier
-) {
-    val currentMonth = remember { mutableStateOf(YearMonth.now()) }
-    val daysInMonth = remember(currentMonth.value) {
-        currentMonth.value.atEndOfMonth().dayOfMonth
-    }
-    val firstDayOfMonth = remember(currentMonth.value) {
-        currentMonth.value.atDay(1).dayOfWeek.value % 7
     }
 
-    Column(
-        modifier = modifier
-    ) {
-        // Month and year header with navigation
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Habit Calendar") }
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
         ) {
-            IconButton(onClick = {
-                currentMonth.value = currentMonth.value.minusMonths(1)
-            }) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Previous month",
-                    tint = Color.White
-                )
-            }
-
-            Text(
-                text = currentMonth.value.format(DateTimeFormatter.ofPattern("MMMM yyyy")),
-                color = Color.White,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
+            // Month Navigation
+            MonthNavigation(
+                currentMonth = currentMonth,
+                onPreviousMonth = { currentMonth = currentMonth.minusMonths(1) },
+                onNextMonth = { currentMonth = currentMonth.plusMonths(1) }
             )
 
-            IconButton(onClick = {
-                currentMonth.value = currentMonth.value.plusMonths(1)
-            }) {
-                Icon(
-                    imageVector = Icons.Default.ArrowForward,
-                    contentDescription = "Next month",
-                    tint = Color.White
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Calendar Grid
+            CalendarGrid(
+                currentMonth = currentMonth,
+                selectedDate = selectedDate,
+                routineDays = routineDays,
+                onDateSelected = { date ->
+                    selectedDate = date
+                }
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Day Preview Card
+            DayPreviewCard(
+                routineDay = selectedDayRoutine,
+                selectedDate = selectedDate,
+                onViewDay = {
+                    routineViewModel.navigateTo(RoutineScreen.DayView)
+                    routineDayViewModel.setCurrentDay(selectedDayRoutine)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun MonthNavigation(
+    currentMonth: YearMonth,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onPreviousMonth) {
+            Icon(Icons.Default.ChevronLeft, contentDescription = "Previous Month")
+        }
+
+        Text(
+            text = currentMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault()) + " " + currentMonth.year,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
+
+        IconButton(onClick = onNextMonth) {
+            Icon(Icons.Default.ChevronRight, contentDescription = "Next Month")
+        }
+    }
+}
+
+@Composable
+fun CalendarGrid(
+    currentMonth: YearMonth,
+    selectedDate: LocalDate,
+    routineDays: List<RoutineDay>,
+    onDateSelected: (LocalDate) -> Unit
+) {
+    val daysInMonth = currentMonth.lengthOfMonth()
+    val firstDayOfMonth = currentMonth.atDay(1)
+    val startOffset = firstDayOfMonth.dayOfWeek.value % 7
+    val totalCells = (daysInMonth + startOffset + 6) / 7 * 7
+
+    Column(
+        modifier = Modifier.padding(16.dp)
+    ) {
+        // Day headers
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            DayOfWeek.values().forEach { dayOfWeek ->
+                Text(
+                    text = dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Center
                 )
             }
         }
 
-        // Days of the week header
-        Row(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            val days = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
-            days.forEach { day ->
-                Text(
-                    text = day,
-                    color = Color.White,
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Calendar days grid
+        LazyColumn {
+            items(totalCells / 7) { weekIndex ->
+                Row(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(4.dp),
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        // Calendar grid
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(7),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            // Empty cells for days before the first day of the month
-            items(firstDayOfMonth) {
-                Box(modifier = Modifier.padding(4.dp))
-            }
-
-            // Days of the month
-            items(daysInMonth) { index ->
-                val day = index + 1
-                val date = currentMonth.value.atDay(day)
-                val routineDay = routineDays.find { it.date == date }
-                val hasRoutines = routineDay != null
-                val isSelected = date == selectedDate
-                val isToday = date == LocalDate.now()
-
-                Box(
-                    modifier = Modifier
-                        .padding(4.dp)
-                        .aspectRatio(1f)
-                        .clickable { onDateSelected(date) }
-                        .background(
-                            color = when {
-                                isSelected -> Color.White
-                                hasRoutines -> Color(0xFFE1BEE7) // Light purple
-                                else -> Color.Transparent
-                            },
-                            shape = CircleShape
-                        )
-                        .border(
-                            width = if (isToday) 2.dp else 0.dp,
-                            color = Color.White,
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = day.toString(),
-                            color = when {
-                                isSelected -> Color(0xFF3F51B5) // Purple
-                                else -> Color.White
-                            },
-                            fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal
-                        )
+                    for (dayIndex in 0..6) {
+                        val cellIndex = weekIndex * 7 + dayIndex
+                        val dayNumber = cellIndex - startOffset + 1
+                        val isInMonth = dayNumber in 1..daysInMonth
 
-                        // Show a dot if there are routines for this day
-                        if (hasRoutines && !isSelected) {
-                            Box(
-                                modifier = Modifier
-                                    .size(4.dp)
-                                    .background(Color.White, shape = CircleShape)
+                        if (isInMonth) {
+                            val date = currentMonth.atDay(dayNumber)
+                            val routineDay = routineDays.find { it.date == date }
+                            val completedCount = routineDay?.routineDone?.size ?: 0
+                            val totalRoutines = routineDay?.routine?.size ?: 0
+
+                            CalendarDay(
+                                dayNumber = dayNumber,
+                                isSelected = date == selectedDate,
+                                isToday = date == LocalDate.now(),
+                                completedCount = completedCount,
+                                totalRoutines = totalRoutines,
+                                onClick = { onDateSelected(date) }
+                            )
+                        } else {
+                            // Empty cell for days outside current month
+                            Box(modifier = Modifier
+                                .padding(2.dp)
+                                .size(40.dp)
                             )
                         }
                     }
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun CalendarDay(
+    dayNumber: Int,
+    isSelected: Boolean,
+    isToday: Boolean,
+    completedCount: Int,
+    totalRoutines: Int,
+    onClick: () -> Unit
+) {
+    val backgroundColor = when {
+        isSelected -> MaterialTheme.colorScheme.primary
+        isToday -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.surface
+    }
+
+    val textColor = when {
+        isSelected -> MaterialTheme.colorScheme.onPrimary
+        isToday -> MaterialTheme.colorScheme.onPrimaryContainer
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+
+    Box(
+        modifier = Modifier
+            .padding(2.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(backgroundColor)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(4.dp)
+        ) {
+            Text(
+                text = dayNumber.toString(),
+                color = textColor,
+                fontSize = 14.sp,
+                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium
+            )
+
+            if (totalRoutines > 0) {
+                // Progress indicator
+                Box(
+                    modifier = Modifier
+                        .width(20.dp)
+                        .height(4.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = MaterialTheme.shapes.small
+                        )
+                ) {
+                    if (completedCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(completedCount.toFloat() / totalRoutines)
+                                .height(4.dp)
+                                .background(
+                                    color = if (completedCount == totalRoutines)
+                                        MaterialTheme.colorScheme.primary
+                                    else
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                                    shape = MaterialTheme.shapes.small
+                                )
+                        )
+                    }
+                }
+
+                // Completion text
+                if (totalRoutines > 0) {
+                    Text(
+                        text = "$completedCount/$totalRoutines",
+                        color = textColor.copy(alpha = 0.8f),
+                        fontSize = 8.sp,
+                        lineHeight = 8.sp
+                    )
                 }
             }
         }
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-fun CalendarViewPreview() {
-    val sampleRoutineDays = listOf(
-        RoutineDay(date = LocalDate.now().plusDays(2), routine = listOf(Routine(name = "Exercise"))),
-        RoutineDay(date = LocalDate.now().minusDays(1), routine = listOf(Routine(name = "Read")))
-    )
-    CalendarView(selectedDate = LocalDate.now(), onDateSelected = {}, routineDays = sampleRoutineDays)
-}
-
-
-@Composable
-fun RoutineDayPreview(
-    routineDay: RoutineDay,
-    modifier: Modifier = Modifier ,
-    onClick : (routineDay : RoutineDay) -> Unit = {}
+fun DayPreviewCard(
+    routineDay: RoutineDay?,
+    selectedDate: LocalDate,
+    onViewDay: () -> Unit
 ) {
     Card(
-        modifier.padding(5.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+            .clickable(onClick = onViewDay),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(
-            modifier = modifier.fillMaxWidth()
-                .clickable { onClick(routineDay) },
+            modifier = Modifier.padding(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -290,60 +331,126 @@ fun RoutineDayPreview(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${routineDay.date.format(DateTimeFormatter.ofPattern("MMM dd, yyyy"))}",
-                    color = Color.White,
+                    text = selectedDate.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d")),
+                    style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
 
-                // Progress indicator
-            LinearProgressIndicator(
-                progress = if (routineDay.routine.isNotEmpty()) {
-                    routineDay.routineDone.size.toFloat() / routineDay.routine.size
-                } else {
-                    0f
-                },
-                modifier = Modifier
-                    .width(100.dp)
-                    .height(8.dp),
-                color = Color(0xFF4CAF50), // Green
-            )
-
-                Text(
-                    text = "${routineDay.routineDone.size}/${routineDay.routine.size}",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold
-                )
+                IconButton(onClick = onViewDay) {
+                    Icon(Icons.Default.Edit, contentDescription = "View Day Details")
+                }
             }
 
-            if (routineDay.routine.isEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (routineDay != null && routineDay.routine.isNotEmpty()) {
+                val completedRoutines = routineDay.routine.filter { routine ->
+                    routineDay.routineDone.contains(routine.id.toString())
+                }
+                val pendingRoutines = routineDay.routine.filter { routine ->
+                    !routineDay.routineDone.contains(routine.id.toString())
+                }
+
+                // Progress summary
+                Text(
+                    text = "Progress: ${completedRoutines.size}/${routineDay.routine.size} completed",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Progress bar
                 Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.EventBusy,
-                            contentDescription = "No routines",
-                            tint = Color.White,
-                            modifier = Modifier.size(48.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = MaterialTheme.shapes.small
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                ) {
+                    val progress = if (routineDay.routine.size > 0)
+                        completedRoutines.size.toFloat() / routineDay.routine.size
+                    else 0f
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress)
+                            .height(8.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = MaterialTheme.shapes.small
+                            )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Completed routines preview
+                if (completedRoutines.isNotEmpty()) {
+                    Text(
+                        text = "Completed:",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                    )
+                    completedRoutines.take(3).forEach { routine ->
                         Text(
-                            text = "No routines scheduled",
-                            color = Color.White
+                            text = "✓ ${routine.name}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (completedRoutines.size > 3) {
+                        Text(
+                            text = "... and ${completedRoutines.size - 3} more",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        )
+                    }
+                }
+
+                // Pending routines preview
+                if (pendingRoutines.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Pending:",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                    )
+                    pendingRoutines.take(3).forEach { routine ->
+                        Text(
+                            text = "○ ${routine.name}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        )
+                    }
+                    if (pendingRoutines.size > 3) {
+                        Text(
+                            text = "... and ${pendingRoutines.size - 3} more",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
                     }
                 }
             } else {
-                LazyColumn(
+                // Empty day state
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    items(routineDay.routine) { routine ->
-                        RoutineItem(routine = routine)
-                    }
+                    Text(
+                        text = "No routines scheduled for this day",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Tap to add routines",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }
@@ -352,45 +459,12 @@ fun RoutineDayPreview(
 
 @Preview
 @Composable
-fun RoutineDayPreviewPreview() {
-    val sampleRoutineDay = RoutineDay(
-        date = LocalDate.now(),
-        routine = listOf(Routine(name = "Morning Jog"), Routine(name = "Read a book")),
-        routineDone = listOf("Morning Jog")
-    )
-    RoutineDayPreview(routineDay = sampleRoutineDay)
-}
-
-@Composable
-fun RoutineItem(
-    routine: Routine,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(4.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // We'll use toString() for the routine since we don't know its structure
-            Text(
-                text = routine.name ,
-                color = Color.White,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.weight(1f)
-            )
-        }
+fun CalendarScreenPreview() {
+    MaterialTheme {
+        CalendarScreen(
+            onViewDay = {} , 
+            routineDayViewModel = mockRoutineDayViewModel,
+            routineViewModel = mockRoutineViewModel
+        )
     }
-}
-
-@Preview
-@Composable
-fun RoutineItemPreview() {
-    val sampleRoutine = Routine(name = "Workout", description = "30 min cardio", weight = 3)
-    RoutineItem(routine = sampleRoutine)
 }

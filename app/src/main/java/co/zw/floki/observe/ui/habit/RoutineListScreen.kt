@@ -1,9 +1,8 @@
 package co.zw.floki.observe.ui.habit
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,255 +10,333 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import co.zw.floki.observe.data.habits.Routine
-import co.zw.floki.observe.data.habits.mockRoutineDayRepository
-import co.zw.floki.observe.data.habits.mockRoutineRepository
-import co.zw.floki.observe.ui.theme.ObserveTheme
+import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 
-// RoutineListScreen.kt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoutineListScreen(
-    modifier: Modifier = Modifier,
-    viewModel: HabitViewModel,
-    onNavigateBack: () -> Unit
+    onEditRoutine: (Routine?) -> Unit,
+    viewModel: RoutineViewModel ,
 ) {
-    val routines by viewModel.routines.collectAsStateWithLifecycle()
+    val routines = viewModel.routines.collectAsState().value
+    val uiState = viewModel.uiState.collectAsState().value
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    // Show snackbar for errors
+    LaunchedEffect(uiState.eachRoutineError) {
+        uiState.eachRoutineError.values.firstOrNull()?.let { errorMessage ->
+            snackbarHostState.showSnackbar(errorMessage)
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("My Routines") },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                title = {
+                    Text(
+                        "My Routines",
+                        style = MaterialTheme.typography.headlineSmall
+                    )
                 },
                 actions = {
-                    IconButton(onClick = {
-                        viewModel.navTo(RoutineScreen.RoutineEditScreen)
-                    }) {
-                        Icon(Icons.Default.Add, contentDescription = "Add Routine")
+                    if (uiState.allRoutinesState is State.Loading && routines.isEmpty()) {
+                        CircularProgressIndicator(
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .size(20.dp)
+                        )
                     }
                 }
             )
-        }
-    ) { padding ->
-        if (routines.isEmpty()) {
-            EmptyRoutinesView(onAddRoutine = {
-                viewModel.navTo(RoutineScreen.RoutineEditScreen)
-            }, padding = padding)
-        } else {
-            RoutinesListView(routines = routines, onEditRoutine = {
-                viewModel.navTo(RoutineScreen.RoutineEditScreen)
-            }, padding = padding)
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    viewModel.setCurrentRoutine(Routine())
+                    viewModel.navigateTo(RoutineScreen.RoutineEdit)
+                }
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Add Routine")
+            }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            when {
+                routines.isEmpty() && uiState.allRoutinesState !is State.Loading -> {
+                    EmptyRoutinesView(onAddRoutine = { onEditRoutine(null) })
+                }
+                else -> {
+                    RoutineListView(
+                        routines = routines,
+                        uiState = uiState,
+                        onEditRoutine = {
+                            viewModel.setCurrentRoutine(it?: Routine())
+                            viewModel.navigateTo(RoutineScreen.RoutineEdit)
+                        },
+                        onDeleteRoutine = { routine ->
+                            scope.launch {
+                                viewModel.delete(routine)
+                            }
+                        }
+                    )
+                }
+            }
+
+            // Loading indicator for all routines
+            if (uiState.allRoutinesState is State.Loading && routines.isEmpty()) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun EmptyRoutinesView(onAddRoutine: () -> Unit, padding: PaddingValues) {
+fun EmptyRoutinesView(
+    onAddRoutine: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(padding)
-            .padding(16.dp),
+            .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            imageVector = Icons.Default.Add,
+            imageVector = Icons.Default.Schedule,
             contentDescription = "No routines",
             modifier = Modifier.size(64.dp),
-            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "No routines yet",
-            style = MaterialTheme.typography.headlineSmall,
+            text = "No Routines Yet",
+            style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Create your first routine to get started",
+            text = "Create your first routine to start building habits",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-            textAlign = TextAlign.Center
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
         Spacer(modifier = Modifier.height(24.dp))
-        Button(onClick = onAddRoutine) {
-            Text("Create Routine")
-        }
-    }
-}
-
-@Composable
-private fun RoutinesListView(
-    routines: List<Routine>,
-    onEditRoutine: (Routine) -> Unit,
-    padding: PaddingValues
-) {
-    LazyColumn(modifier = Modifier.padding(padding)) {
-        items(routines) { routine ->
-            RoutineItem(
-                routine = routine,
-                onEditClick = { onEditRoutine(routine) },
-                onDeleteClick ={ }
+        androidx.compose.material3.Button(
+            onClick = onAddRoutine
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = null,
+                modifier = Modifier.padding(end = 8.dp)
             )
-            Divider()
+            Text("Create First Routine")
         }
     }
 }
 
 @Composable
-private fun RoutineItem(
+fun RoutineListView(
+    routines: List<Routine>,
+    uiState: RoutineUiState,
+    onEditRoutine: (Routine?) -> Unit,
+    onDeleteRoutine: (Routine) -> Unit
+) {
+    if (routines.isEmpty()) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator()
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(routines) { routine ->
+                RoutineItem(
+                    routine = routine,
+                    isLoading = routine in uiState.eachRoutineLoading,
+                    hasError = routine in uiState.eachRoutineError,
+                    onEditClick = { onEditRoutine(routine) },
+                    onDeleteClick = { onDeleteRoutine(routine) }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RoutineItem(
     routine: Routine,
+    isLoading: Boolean,
+    hasError: Boolean,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
-    var showDeleteDialog by remember { mutableStateOf(false) }
-
-    if (showDeleteDialog) {
-        DeleteRoutineDialog(
-            routine = routine,
-            onDismiss = { showDeleteDialog = false },
-            onConfirm = {
-                onDeleteClick()
-                showDeleteDialog = false
-            }
-        )
-    }
-
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(8.dp)
-            .clickable { onEditClick() },
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        onClick = onEditClick
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f)
             ) {
-                Text(
-                    text = routine.name,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-                IconButton(
-                    onClick = { showDeleteDialog = true },
-                    modifier = Modifier.size(24.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete routine",
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = routine.name.ifEmpty { "Unnamed Routine" },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+
+                    if (hasError) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = "Error",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+
+                if (routine.description.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = routine.description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        text = "Weight: ${routine.weight}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                    )
+
+                    routine.reminder?.let { reminder ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = "Reminder",
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = reminder.format(DateTimeFormatter.ofPattern("h:mm a")),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (routine.description.isNotBlank()) {
-                Text(
-                    text = routine.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Weight: ${routine.weight}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-
-                routine.reminder?.let { reminder ->
-                    Text(
-                        text = "Reminder: ${reminder.format(DateTimeFormatter.ofPattern("HH:mm"))}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+            } else {
+                Row {
+                    IconButton(onClick = onEditClick) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit Routine"
+                        )
+                    }
+                    IconButton(
+                        onClick = onDeleteClick,
+                        enabled = !isLoading
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Delete Routine",
+                            tint = if (isLoading) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+                            else MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
         }
     }
 }
-
-@Composable
-private fun DeleteRoutineDialog(
-    routine: Routine,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Delete Routine") },
-        text = { Text("Are you sure you want to delete '${routine.name}'? This action cannot be undone.") },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Delete", color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
 
 @Preview
 @Composable
-fun PreviewListScreen(){
-
-    ObserveTheme {
+fun RoutineListScreenPreview() {
+    MaterialTheme {
         RoutineListScreen(
-            modifier = Modifier,
-            viewModel = mockHabitViewMode,
-            onNavigateBack = {}
+            onEditRoutine = {} ,
+            viewModel = mockRoutineViewModel
         )
-
     }
 }

@@ -85,33 +85,6 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         try {
             // Your coroutine-based task here
             val today = App.database.routineDayDao()
-                .getToday(LocalDate.now())
-                .first()
-
-            today?.routine?.filter { it.reminder != null }?.forEach { routine ->
-                val reminder = routine.reminder ?: return@forEach
-
-                // convert reminder LocalDateTime to epochMillis
-                val zoneOffset = ZoneId.systemDefault().rules.getOffset(reminder)
-                val triggerMillis = reminder.toEpochSecond(zoneOffset) * 1000L
-
-                val nowMillis = System.currentTimeMillis()
-                val delayMillis = triggerMillis - nowMillis
-
-                // worker data
-                val inputData = workDataOf(
-                    "routineId"  to routine.name
-                )
-
-                if (delayMillis > 0) {
-                    val worker = OneTimeWorkRequestBuilder<RoutineWorker>()
-                        .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
-                        .setInputData(inputData)
-                        .build()
-                    WorkManager.getInstance(applicationContext).enqueue(worker)
-                }
-            }
-
             Result.success()
         } catch (e: Exception) {
             e.printStackTrace()
@@ -125,24 +98,7 @@ class RoutineWorker(context : Context , params : WorkerParameters) : CoroutineWo
     override suspend fun doWork(): Result {
         val routineName = inputData.getString("routineId")
         val day = App.database.routineDayDao()
-            .getToday(LocalDate.now())
-            .first()
 
-        day?.routine?.find { it.name == routineName }?.let { routine ->
-            // send the notification using this infor
-            // first mark sure that the routine is not alrad one
-            val isDone = day.routineDone.any{
-                it == routineName
-            }
-            if (isDone) return@let
-
-            NotificationHelper.postRoutineNotification(
-                context = this@RoutineWorker.applicationContext,
-                title = routine.name ,
-                message = "You are being reminder to do you routine"
-            )
-
-        }
         return Result.success()
     }
 

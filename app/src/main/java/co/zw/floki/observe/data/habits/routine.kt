@@ -9,25 +9,25 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import co.zw.floki.observe.util.LocalDateTimeSerializer
+import co.zw.floki.observe.util.LocalTImeSerializer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 @Entity(tableName = "routines")
 @Serializable
 data class Routine (
-    @PrimaryKey
-    @Required
+    @PrimaryKey(autoGenerate = true)
+    val id : Long = 0 ,
     val name : String  = "",
-    @Required
     val description : String = "" ,
-    @Required
     val weight : Int = 0  ,
-    @Serializable(with = LocalDateTimeSerializer::class)
-    val reminder : LocalDateTime? = null
+    @Serializable(with = LocalTImeSerializer::class)
+    val reminder : LocalTime? = null
 )
 
 val sampleRoutines = listOf(
@@ -79,8 +79,6 @@ val sampleRoutines = listOf(
 )
 
 
-
-
 @Dao
 interface RoutineDao {
 
@@ -99,9 +97,7 @@ interface RoutineDao {
 interface RoutineRepository {
 
     fun getAll() : Flow<List<Routine>>
-
     suspend fun insert(routine : Routine) : Result<Unit>
-
     suspend fun delete(routine : Routine) : Result<Unit>
 }
 
@@ -135,7 +131,6 @@ class RoutineRepositoryImpl (
         } catch (e: Exception) {
             Result.failure(e)
         }
-
 
     override suspend fun delete(routine: Routine) : Result<Unit> =
         try {

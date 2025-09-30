@@ -1,6 +1,8 @@
 package co.zw.floki.observe.ui.habit
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,443 +14,534 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.FormatListBulleted
+import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import co.zw.floki.observe.data.habits.Routine
+import androidx.lifecycle.viewmodel.compose.viewModel
 import co.zw.floki.observe.data.habits.RoutineDay
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RoutineHomeScreen(
-    viewModel: HabitViewModel,
-    onNavigateToMyDay: () -> Unit,
+fun HomeScreen(
     onNavigateToRoutines: () -> Unit,
-    onNavigateToCalendar: () -> Unit
+    onNavigateToCalendar: () -> Unit,
+    onNavigateToAddRoutine: () -> Unit,
+    onNavigateToToday: () -> Unit,
+    routineViewModel: RoutineViewModel = viewModel(factory = RoutineViewModelFactory()),
+    routineDayViewModel: RoutineDayViewModel = viewModel(factory = RoutineDayViewModelFactory())
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val routines by viewModel.routines.collectAsState()
-    val todayRoutineDay by viewModel.currentSelectedDay.collectAsState()
+    val routines by routineViewModel.routines.collectAsState()
+    val routineDays by routineDayViewModel.routineDays.collectAsState()
+    val todayRoutine = routineDays.find { it.date == LocalDate.now() }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(16.dp)
-    ) {
-        item {
-            // Header with date and user info
-            HomeHeader()
 
-            Spacer(modifier = Modifier.height(32.dp))
 
-            // Today's Progress Card
-            TodayProgressCard(
-                completedTasks = todayRoutineDay.routineDone.size,
-                totalTasks = routines.size,
-                onNavigateToMyDay = {
-                    viewModel.navTo(RoutineScreen.MyDayScreen)
-                    viewModel.setSelectedDay(todayRoutineDay)
+    LaunchedEffect(Unit) {
+        // Set current day to today
+        val today = RoutineDay(date = LocalDate.now(), routine = routines)
+        routineDayViewModel.setCurrentDay(today)
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        "Habit Tracker",
+                        style = MaterialTheme.typography.headlineSmall
+                    )
                 }
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            // Welcome Section
+            WelcomeSection()
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Quick Stats
+            QuickStatsSection(
+                totalRoutines = routines.size,
+                completedToday = todayRoutine?.routineDone?.size ?: 0,
+                totalToday = todayRoutine?.routine?.size ?: 0
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Quick Actions Grid
-            QuickActionsGrid(
-                onNavigateToMyDay = onNavigateToMyDay,
+            // Quick Actions
+            QuickActionsSection(
                 onNavigateToRoutines = onNavigateToRoutines,
-                onNavigateToCalendar = onNavigateToCalendar
+                onNavigateToCalendar = onNavigateToCalendar,
+                onNavigateToAddRoutine = onNavigateToAddRoutine,
+                onNavigateToToday = onNavigateToToday ,
+                navigateTo = routineViewModel::navigateTo
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Today's Progress
+            TodayProgressSection(
+                todayRoutine = todayRoutine,
+                onNavigateToToday = onNavigateToToday
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
             // Recent Activity
-            RecentActivitySection(routines = routines)
+            RecentActivitySection(routineDays = routineDays)
         }
     }
 }
 
-@Preview
 @Composable
-private fun PreviewHomeScreen() {
-
-    RoutineHomeScreen(
-        viewModel = mockHabitViewMode,
-        onNavigateToMyDay = { },
-        onNavigateToRoutines = { },
-        onNavigateToCalendar = { }
-    )
-}
-
-@Composable
-private fun HomeHeader() {
-    val currentDate = LocalDate.now()
-    val formatter = DateTimeFormatter.ofPattern("EEEE, MMMM d")
-
-    val greetingMessage = when (LocalDateTime.now().hour) {
-        in 0..11 -> "Good Morning"
-        in 12..16 -> "Good Afternoon"
-        else -> "Good Evening"
+fun WelcomeSection() {
+    val currentHour = LocalDate.now().atTime(java.time.LocalTime.now()).hour
+    val greeting = when (currentHour) {
+        in 5..11 -> "Good Morning"
+        in 12..17 -> "Good Afternoon"
+        in 18..21 -> "Good Evening"
+        else -> "Good Night"
     }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top
-    ) {
-       Column {
-           Text(
-               text = greetingMessage,
-               style = MaterialTheme.typography.headlineSmall,
-               color = MaterialTheme.colorScheme.onBackground,
-               fontWeight = FontWeight.Bold
-           )
-
-           Text(
-               text = currentDate.format(formatter),
-               style = MaterialTheme.typography.bodyMedium,
-               color = MaterialTheme.colorScheme.onSurfaceVariant
-           )
-       }
-        // User greeting
-        Text(
-            text = "Hello, Jonah! 👋",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
-}
-
-
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TodayProgressCard(
-    completedTasks: Int,
-    totalTasks: Int,
-    onNavigateToMyDay: () -> Unit
-) {
-    val progress = if (totalTasks > 0) completedTasks.toFloat() / totalTasks else 0f
 
     Card(
-        onClick = onNavigateToMyDay,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        )
     ) {
         Column(
-            modifier = Modifier.padding(24.dp)
+            modifier = Modifier.padding(20.dp)
+        ) {
+            Text(
+                text = greeting,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Ready to build better habits today?",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+            )
+            Text(
+                text = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d")),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
+            )
+        }
+    }
+}
+
+@Composable
+fun QuickStatsSection(
+    totalRoutines: Int,
+    completedToday: Int,
+    totalToday: Int
+) {
+    Text(
+        text = "Quick Stats",
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
+
+    Spacer(modifier = Modifier.height(12.dp))
+
+    LazyRow(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            StatCard(
+                title = "Total Routines",
+                value = totalRoutines.toString(),
+                icon = Icons.Default.PlaylistAdd,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        item {
+            StatCard(
+                title = "Today's Progress",
+                value = "$completedToday/$totalToday",
+                icon = Icons.Default.CheckCircle,
+                color = MaterialTheme.colorScheme.secondary
+            )
+        }
+        item {
+            val completionRate = if (totalToday > 0) {
+                (completedToday.toFloat() / totalToday * 100).toInt()
+            } else {
+                0
+            }
+            StatCard(
+                title = "Completion Rate",
+                value = "$completionRate%",
+                icon = Icons.Default.TrendingUp,
+                color = MaterialTheme.colorScheme.tertiary
+            )
+        }
+    }
+}
+
+@Composable
+fun StatCard(
+    title: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: androidx.compose.ui.graphics.Color
+) {
+    Card(
+        modifier = Modifier
+            .width(140.dp)
+            .height(100.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(32.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+                        .background(color.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = "Progress",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                Column {
-                    Text(
-                        text = "Today's Progress",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-
-                    Text(
-                        text = "$completedTasks of $totalTasks tasks completed",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = color,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Column {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun QuickActionsSection(
+    onNavigateToRoutines: () -> Unit,
+    onNavigateToCalendar: () -> Unit,
+    onNavigateToAddRoutine: () -> Unit,
+    onNavigateToToday: () -> Unit ,
+    navigateTo : (RoutineScreen) -> Unit
+) {
+    Text(
+        text = "Quick Actions",
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
+
+    Spacer(modifier = Modifier.height(12.dp))
+
+    LazyRow(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            QuickActionCard(
+                title = "My Routines",
+                icon = Icons.Default.PlaylistAdd,
+                onClick = onNavigateToRoutines
+            )
+        }
+        item {
+            QuickActionCard(
+                title = "Calendar",
+                icon = Icons.Default.CalendarMonth,
+                onClick = onNavigateToCalendar
+            )
+        }
+        item {
+            QuickActionCard(
+                title = "Add Routine",
+                icon = Icons.Default.PlaylistAdd,
+                onClick = onNavigateToAddRoutine
+            )
+        }
+        item {
+            QuickActionCard(
+                title = "Today's Tasks",
+                icon = Icons.Default.Schedule,
+                onClick = onNavigateToToday
+            )
+        }
+        item {
+            QuickActionCard(
+                title = "Templates",
+                icon = Icons.Default.Schedule,
+                onClick = {
+                    navigateTo(RoutineScreen.TemplateList)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun QuickActionCard(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .width(120.dp)
+            .height(100.dp)
+            .clickable(onClick = onClick),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                modifier = Modifier.size(32.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+fun TodayProgressSection(
+    todayRoutine: RoutineDay?,
+    onNavigateToToday: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clickable(onClick = onNavigateToToday),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Today's Progress",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Icon(
+                    imageVector = Icons.Default.Schedule,
+                    contentDescription = "Today",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            val totalRoutines = todayRoutine?.routine?.size ?: 0
+            val completedRoutines = todayRoutine?.routineDone?.size ?: 0
+            val progress = if (totalRoutines > 0) completedRoutines.toFloat() / totalRoutines else 0f
 
             // Progress bar
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f))
+                    .height(12.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = MaterialTheme.shapes.small
+                    )
             ) {
                 Box(
                     modifier = Modifier
-                        .height(8.dp)
                         .fillMaxWidth(progress)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(MaterialTheme.colorScheme.primary)
+                        .height(12.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = MaterialTheme.shapes.small
+                        )
                 )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(
-                text = "${(progress * 100).toInt()}% completed",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                textAlign = TextAlign.End,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
-@Composable
-private fun QuickActionsGrid(
-    onNavigateToMyDay: () -> Unit,
-    onNavigateToRoutines: () -> Unit,
-    onNavigateToCalendar: () -> Unit
-) {
-    Column {
-        Text(
-            text = "Quick Actions",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            QuickActionButton(
-                icon = Icons.Default.CalendarToday,
-                title = "My Day",
-                subtitle = "Start your day",
-                onClick = onNavigateToMyDay,
-                modifier = Modifier.weight(1f)
-            )
-
-            QuickActionButton(
-                icon = Icons.Outlined.FormatListBulleted,
-                title = "Routines",
-                subtitle = "Manage habits",
-                onClick = onNavigateToRoutines,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            QuickActionButton(
-                icon = Icons.Outlined.CalendarToday,
-                title = "Calendar",
-                subtitle = "View progress",
-                onClick = onNavigateToCalendar,
-                modifier = Modifier.weight(1f)
-            )
-
-            QuickActionButton(
-                icon = Icons.Default.Settings,
-                title = "Settings",
-                subtitle = "App preferences",
-                onClick = { /* Handle settings */ },
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun QuickActionButton(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp)
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center
-            )
-
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun RecentActivitySection(routines: List<Routine>) {
-    val recentRoutines = routines.take(3)
-
-    Column {
-        Text(
-            text = "Recent Activities",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-
-        if (recentRoutines.isEmpty()) {
-            Card(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "No routines yet",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Text(
-                        text = "Create your first routine to get started!",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        } else {
-            recentRoutines.forEach { routine ->
-                RecentActivityItem(routine = routine)
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun RecentActivityItem(routine: Routine) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Routine",
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(
-                modifier = Modifier.weight(1f)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = routine.name,
-                    style = MaterialTheme.typography.bodyLarge,
+                    text = "$completedRoutines/$totalRoutines completed",
+                    style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
                 )
-
                 Text(
-                    text = routine.description ?: "No description",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
+                    text = "${(progress * 100).toInt()}%",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
-            Text(
-                text = "●",
-//                color = if (routine.isActive) Color.Green else Color.Gray,
-                fontSize = 16.sp
-            )
+            if (totalRoutines == 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "No routines scheduled for today",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
+            }
         }
     }
 }
 
+@Composable
+fun RecentActivitySection(routineDays: List<RoutineDay>) {
+    val recentDays = routineDays
+        .filter { it.routine.isNotEmpty() }
+        .sortedByDescending { it.date }
+        .take(5)
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Text(
+                text = "Recent Activity",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (recentDays.isEmpty()) {
+                Text(
+                    text = "No recent activity",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                recentDays.forEach { day ->
+                    val completed = day.routineDone.size
+                    val total = day.routine.size
+                    val progress = if (total > 0) completed.toFloat() / total else 0f
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = day.date.format(DateTimeFormatter.ofPattern("MMM d")),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "${(progress * 100).toInt()}% completed",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            )
+                        }
+                        Text(
+                            text = "$completed/$total",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+@Preview
+@Composable
+private fun PreviewHomeScreen() {
+    HomeScreen(
+        onNavigateToRoutines = {},
+        onNavigateToCalendar = {},
+        onNavigateToAddRoutine = {},
+        onNavigateToToday = {} ,
+        routineViewModel = mockRoutineViewModel ,
+        routineDayViewModel = mockRoutineDayViewModel
+    )
+}

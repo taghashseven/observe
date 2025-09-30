@@ -1,392 +1,429 @@
 package co.zw.floki.observe.ui.habit
 
-
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Divider
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerState
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.zw.floki.observe.data.habits.Routine
-import co.zw.floki.observe.data.habits.mockRoutineDayRepository
-import co.zw.floki.observe.data.habits.mockRoutineRepository
-import co.zw.floki.observe.ui.theme.ObserveTheme
-import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoutineEditScreen(
-    modifier: Modifier = Modifier,
-    viewModel: HabitViewModel,
-    routineName: String?,
-    onNavigateBack: () -> Unit,
-    onSaveComplete: () -> Unit
+    viewModel: RoutineViewModel
 ) {
-    val routines by viewModel.routines.collectAsStateWithLifecycle()
-    val existingRoutine = routines.find { it.name == routineName }
-
-    var name by remember { mutableStateOf(existingRoutine?.name ?: "") }
-    var description by remember { mutableStateOf(existingRoutine?.description ?: "") }
-    var weight by remember { mutableStateOf(existingRoutine?.weight?.toFloat() ?: 1f) }
-    var hasReminder by remember { mutableStateOf(existingRoutine?.reminder != null) }
-    var showTimePicker by remember { mutableStateOf(false) }
-    var showDeleteDialog by remember { mutableStateOf(false) }
-
-    val timePickerState = rememberTimePickerState(
-        initialHour = existingRoutine?.reminder?.hour ?: 9,
-        initialMinute = existingRoutine?.reminder?.minute ?: 0
-    )
-
+    val currentRoutine by viewModel.currentRoutine.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scrollState = rememberScrollState()
 
-    LaunchedEffect(existingRoutine) {
-        if (existingRoutine != null) {
-            name = existingRoutine.name
-            description = existingRoutine.description
-            weight = existingRoutine.weight.toFloat()
-            hasReminder = existingRoutine.reminder != null
+    // Local state for editing
+    var name by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var weight by remember { mutableStateOf("1") }
+    var reminder by remember { mutableStateOf<LocalTime?>(null) }
+    var showTimePicker by remember { mutableStateOf(false) }
+    var enableSaveButton by remember { mutableStateOf(false) }
+    var updateCount by remember { mutableIntStateOf(0) }
+
+    // Load routine if editing existing one
+    LaunchedEffect(Unit) {
+            // Reset for new routine
+            name = currentRoutine.name
+            description = currentRoutine.description
+            weight = currentRoutine.weight.toString()
+            reminder = currentRoutine.reminder
+    }
+
+    LaunchedEffect (name , description , weight , reminder) {
+        if(updateCount < 2){
+            updateCount++
+            return@LaunchedEffect
+        }
+        enableSaveButton = true
+    }
+
+
+    // Show error messages
+    LaunchedEffect(uiState.eachRoutineError) {
+        uiState.eachRoutineError.values.firstOrNull()?.let { errorMessage ->
+            snackbarHostState.showSnackbar(errorMessage)
         }
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = {
-                    Text(if (existingRoutine != null) "Edit Routine" else "Create Routine")
+                    Text(
+                        if (currentRoutine.name.isEmpty()) "Create Routine"
+                        else "Edit Routine"
+                    )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    IconButton(onClick = {
+                        viewModel.navigateTo(RoutineScreen.RoutineList)
+                    }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
                     }
                 },
-                actions = {
-                    if (existingRoutine != null) {
-                        IconButton(
-                            onClick = { showDeleteDialog = true }
-                        ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete Routine")
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            if (name.isBlank()) {
-                                // Show error
-                                return@IconButton
-                            }
-
-                            val reminder = if (hasReminder) {
-                                LocalDateTime.now().withHour(timePickerState.hour)
-                                    .withMinute(timePickerState.minute)
-                                    .withSecond(0)
-                                    .withNano(0)
-                            } else {
-                                null
-                            }
-
-                            val routine = Routine(
-                                name = name,
-                                description = description,
-                                weight = weight.toInt(),
-                                reminder = reminder
-                            )
-
-                            viewModel.insertRoutine(routine)
-                            onSaveComplete()
-                        }
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward , contentDescription = "Save Routine")
-                    }
-                }
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.primary,
+                )
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { padding ->
-        Column(
-            modifier = modifier
-                .padding(padding)
+    ) { paddingValues ->
+        RoutineEditForm(
+            name = name,
+            description = description,
+            weight = weight,
+            reminder = reminder,
+            onNameChange = { name = it },
+            onDescriptionChange = { description = it },
+            onWeightChange = { weight = it },
+            onReminderChange = { reminder = it },
+            onShowTimePicker = { showTimePicker = true },
+            shouldSave = enableSaveButton,
+            onSave = {
+                val routineToSave = Routine(
+                    name = name,
+                    description = description,
+                    weight = weight.toIntOrNull() ?: 1,
+                    reminder = reminder ,
+                    id = currentRoutine.id
+                )
+                viewModel.insert(routineToSave)
+                enableSaveButton = false
+            },
+            isLoading = uiState.eachRoutineLoading.isNotEmpty(),
+            modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(16.dp)
-        ) {
-            // Name Field
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Routine Name") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                isError = name.isBlank()
+                .padding(paddingValues)
+        )
+
+        // Time Picker Dialog
+        if (showTimePicker) {
+            TimePickerDialog(
+                initialTime = reminder ?: LocalTime.of(9, 0), // Default to 9:00 AM
+                onTimeSelected = { time ->
+                    reminder = time
+                    showTimePicker = false
+                },
+                onDismiss = { showTimePicker = false }
             )
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(16.dp))
+@Composable
+fun RoutineEditForm(
+    name: String,
+    description: String,
+    weight: String,
+    reminder: LocalTime?,
+    onNameChange: (String) -> Unit,
+    onDescriptionChange: (String) -> Unit,
+    onWeightChange: (String) -> Unit,
+    onReminderChange: (LocalTime?) -> Unit,
+    onShowTimePicker: () -> Unit,
+    onSave: () -> Unit,
+    isLoading: Boolean,
+    shouldSave : Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val scrollState = rememberScrollState()
 
-            // Description Field
-            OutlinedTextField(
-                value = description,
-                onValueChange = { description = it },
-                label = { Text("Description (Optional)") },
+    Column(
+        modifier = modifier
+            .verticalScroll(scrollState)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            label = { Text("Routine Name") },
+            placeholder = { Text("e.g., Morning Exercise") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            isError = name.isEmpty()
+        )
+
+        OutlinedTextField(
+            value = description,
+            onValueChange = onDescriptionChange,
+            label = { Text("Description") },
+            placeholder = { Text("Describe your routine...") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(100.dp),
+            maxLines = 3
+        )
+
+        OutlinedTextField(
+            value = weight,
+            onValueChange = {
+                if (it.isEmpty() || it.toIntOrNull() != null) {
+                    onWeightChange(it)
+                }
+            },
+            label = { Text("Weight") },
+            placeholder = { Text("1-10") },
+            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true
+        )
+
+        // Reminder Section
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp),
-                maxLines = 4
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Weight Slider
-            Card(
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    .padding(16.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Priority Weight: ${weight.toInt()}",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Slider(
-                        value = weight,
-                        onValueChange = { weight = it },
-                        valueRange = 1f..10f,
-                        steps = 8
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Low", style = MaterialTheme.typography.bodySmall)
-                        Text("High", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Reminder Section
-            Card(
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
                         Text(
                             text = "Daily Reminder",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium
                         )
-                        Switch(
-                            checked = hasReminder,
-                            onCheckedChange = { hasReminder = it }
-                        )
-
-                        AskForNotificationPermission()
+                        if (reminder != null) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = reminder.format(DateTimeFormatter.ofPattern("hh:mm a")),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        } else {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "No reminder set",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                            )
+                        }
                     }
 
-                    if (hasReminder) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = { showTimePicker = true },
-                            modifier = Modifier.fillMaxWidth()
+                    Row {
+                        if (reminder != null) {
+                            IconButton(
+                                onClick = { onReminderChange(null) }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Clear,
+                                    contentDescription = "Remove reminder"
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = onShowTimePicker
                         ) {
-                            Text(
-                                text = if (hasReminder) {
-                                    "Time: ${LocalTime.of(timePickerState.hour, timePickerState.minute).format(DateTimeFormatter.ofPattern("HH:mm"))}"
-                                } else {
-                                    "Set Reminder Time"
-                                }
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = "Set reminder"
                             )
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-            // Save Button
-            Button(
-                onClick = {
-                    if (name.isBlank()) {
-                        // Show error
-                        return@Button
-                    }
-
-                    val reminder = if (hasReminder) {
-                        LocalDateTime.now().withHour(timePickerState.hour)
-                            .withMinute(timePickerState.minute)
-                            .withSecond(0)
-                            .withNano(0)
-                    } else {
-                        null
-                    }
-
-                    val routine = Routine(
-                        name = name,
-                        description = description,
-                        weight = weight.toInt(),
-                        reminder = reminder
+                Button(
+                    onClick = onShowTimePicker,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Schedule,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 8.dp)
                     )
+                    Text(if (reminder == null) "Set Reminder" else "Change Reminder")
+                }
+            }
+        }
 
-                    viewModel.insertRoutine(routine)
-                    viewModel.navTo(RoutineScreen.RoutineListScreen)
-                    onSaveComplete()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-            ) {
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Button(
+            onClick = onSave,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp),
+            enabled = shouldSave
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.Save,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+                Text("Save Routine")
+            }
+        }
+    }
+}
+
+// Simple Time Picker Dialog
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimePickerDialog(
+    initialTime: LocalTime,
+    onTimeSelected: (LocalTime) -> Unit,
+    onDismiss: () -> Unit
+) {
+    // For a real implementation, you would use Android's TimePickerDialog
+    // This is a simplified version - you might want to use a proper time picker library
+
+    // Simple manual time input for demonstration
+    var hours by remember { mutableStateOf(initialTime.hour.toString()) }
+    var minutes by remember { mutableStateOf(initialTime.minute.toString()) }
+    var isAm by remember { mutableStateOf(initialTime.hour < 12) }
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Set Reminder Time") },
+        text = {
+            Column {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = hours,
+                        onValueChange = {
+                            val newValue = it.toIntOrNull()
+                            if (newValue != null && newValue in 1..12) {
+                                hours = newValue.toString()
+                            } else if (it.isEmpty()) {
+                                hours = ""
+                            }
+                        },
+                        label = { Text("Hour") },
+                        modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                    Text(":", style = MaterialTheme.typography.bodyLarge)
+                    OutlinedTextField(
+                        value = minutes,
+                        onValueChange = {
+                            val newValue = it.toIntOrNull()
+                            if (newValue != null && newValue in 0..59) {
+                                minutes = newValue.toString().padStart(2, '0')
+                            } else if (it.isEmpty()) {
+                                minutes = ""
+                            }
+                        },
+                        label = { Text("Minute") },
+                        modifier = Modifier.weight(1f),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                    Button(
+                        onClick = { isAm = !isAm },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(if (isAm) "AM" else "PM")
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = if (existingRoutine != null) "Update Routine" else "Create Routine",
-                    style = MaterialTheme.typography.bodyLarge
+                    "Selected: ${hours.padStart(2, '0')}:${minutes.padStart(2, '0')} ${if (isAm) "AM" else "PM"}",
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
-        }
-
-        // Time Picker Dialog
-        if (showTimePicker) {
-            AlertDialog(
-                onDismissRequest = { showTimePicker = false },
-                title = { Text("Set Reminder Time") },
-                text = {
-                    TimePicker(state = timePickerState)
-                },
-                confirmButton = {
-                    TextButton(onClick = { showTimePicker = false }) {
-                        Text("OK")
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val hour = hours.toIntOrNull() ?: 9
+                    val minute = minutes.toIntOrNull() ?: 0
+                    val finalHour = if (isAm) {
+                        if (hour == 12) 0 else hour
+                    } else {
+                        if (hour == 12) 12 else hour + 12
                     }
-                }
-            )
-        }
-
-        // Delete Confirmation Dialog
-        if (showDeleteDialog && existingRoutine != null) {
-            AlertDialog(
-                onDismissRequest = { showDeleteDialog = false },
-                title = { Text("Delete Routine") },
-                text = {
-                    Text("Are you sure you want to delete '${existingRoutine.name}'? This action cannot be undone.")
+                    onTimeSelected(LocalTime.of(finalHour, minute))
                 },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-//                            viewModel.deleteRoutine(existingRoutine.name)
-                            onNavigateBack()
-                        }
-                    ) {
-                        Text("Delete", color = MaterialTheme.colorScheme.error)
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showDeleteDialog = false }) {
-                        Text("Cancel")
-                    }
-                }
-            )
+                enabled = hours.isNotEmpty() && minutes.isNotEmpty()
+            ) {
+                Text("Set Time")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Cancel")
+            }
         }
-    }
+    )
 }
 
-@Composable
-fun AskForNotificationPermission(){
-    val context = LocalContext.current
-
-    val askForPermissoin = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) {
-            // permission granted
-        } else {
-            // permission denied
-        }
-    }
-
-    val hasPermission = remember {
-        mutableStateOf(
-            context.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED
-        )
-    }
-
-    if (!hasPermission.value) {
-        LaunchedEffect(Unit) {
-            askForPermissoin.launch("android.permission.POST_NOTIFICATIONS")
-        }
-    }
-
+// Extension function for time formatting
+fun LocalTime.formatTime(): String {
+    return this.format(DateTimeFormatter.ofPattern("hh:mm a"))
 }
 
 @Preview
 @Composable
-fun PreviewRoutineEditScreen() {
-  
-    ObserveTheme {
-      mockHabitViewMode
-    }
-}
+private fun PreviewRoutineEditForm() {
 
-@Preview
-@Composable
-fun PreviewRoutineEditScreenWithData() {
-
-    ObserveTheme {
-        RoutineEditScreen(
-            viewModel = mockHabitViewMode,
-            routineName = "Morning Routine", // Assuming this exists in mock data
-            onNavigateBack = {},
-            onSaveComplete = {}
-        )
-    }
+    RoutineEditScreen(
+        viewModel = mockRoutineViewModel
+    )
+    
 }

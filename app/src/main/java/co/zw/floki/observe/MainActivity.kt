@@ -14,8 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import co.zw.floki.observe.ui.aboutMe.AboutMeViewModel
 import co.zw.floki.observe.ui.aboutMe.AboutMeViewModelFactory
-import co.zw.floki.observe.ui.habit.HabitViewModel
-import co.zw.floki.observe.ui.habit.HabitViewModelFactory
+import co.zw.floki.observe.ui.habit.DayTemplateViewModel
+import co.zw.floki.observe.ui.habit.DayTemplateViewModelFactory
+import co.zw.floki.observe.ui.habit.RoutineDayViewModel
+import co.zw.floki.observe.ui.habit.RoutineDayViewModelFactory
+import co.zw.floki.observe.ui.habit.RoutineViewModel
+import co.zw.floki.observe.ui.habit.RoutineViewModelFactory
 import co.zw.floki.observe.ui.roadMap.RoadMapViewModel
 import co.zw.floki.observe.ui.roadMap.RoadMapViewModelFactory
 import co.zw.floki.observe.ui.theme.ObserveTheme
@@ -25,9 +29,7 @@ import co.zw.floki.observe.ui.thing.ThingsViewModelFactory
 class MainActivity : ComponentActivity() {
 
     // habit view model
-    private val habitViewModel: HabitViewModel by viewModels {
-        HabitViewModelFactory()
-    }
+
     private val thingsViewModel : ThingsViewModel by viewModels {
         ThingsViewModelFactory()
     }
@@ -41,6 +43,18 @@ class MainActivity : ComponentActivity() {
         AboutMeViewModelFactory()
     }
 
+    private val routineViewModel : RoutineViewModel by viewModels {
+        RoutineViewModelFactory()
+    }
+
+    private val routineDayViewModel : RoutineDayViewModel by viewModels {
+        RoutineDayViewModelFactory()
+    }
+
+    private val dayTemplateViewModel : DayTemplateViewModel by viewModels {
+        DayTemplateViewModelFactory()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -49,9 +63,11 @@ class MainActivity : ComponentActivity() {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     AppNavigation(
                         modifier = Modifier.padding(innerPadding),
-                        routineViewModel = habitViewModel,
                         thingsViewModel = thingsViewModel ,
-                        aboutMeViewModel = aboutMeViewModel
+                        aboutMeViewModel = aboutMeViewModel ,
+                        routineDayViewModel=routineDayViewModel ,
+                        routineViewModel = routineViewModel,
+                        dayTemplateViewModel = dayTemplateViewModel
                     )
                 }
             }

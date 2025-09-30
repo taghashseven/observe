@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -31,8 +32,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import co.zw.floki.observe.ui.aboutMe.AboutMeApp
 import co.zw.floki.observe.ui.aboutMe.AboutMeHomeScreen
 import co.zw.floki.observe.ui.aboutMe.AboutMeViewModel
-import co.zw.floki.observe.ui.habit.HabitViewModel
-import co.zw.floki.observe.ui.habit.RoutineNavApp
+import co.zw.floki.observe.ui.habit.DayTemplateViewModel
+import co.zw.floki.observe.ui.habit.RoutineDayViewModel
+import co.zw.floki.observe.ui.habit.RoutineNavigation
+import co.zw.floki.observe.ui.habit.RoutineViewModel
 import co.zw.floki.observe.ui.permissions.PermissionManager
 import co.zw.floki.observe.ui.thing.ThingsApp
 import co.zw.floki.observe.ui.thing.ThingsViewModel
@@ -49,9 +52,11 @@ sealed class Screen(val route: String, val title: String) {
 @Composable
 fun AppNavigation(
     modifier: Modifier = Modifier,
-    routineViewModel: HabitViewModel,
     thingsViewModel: ThingsViewModel ,
-    aboutMeViewModel: AboutMeViewModel
+    aboutMeViewModel: AboutMeViewModel ,
+    routineViewModel: RoutineViewModel ,
+    routineDayViewModel: RoutineDayViewModel ,
+    dayTemplateViewModel: DayTemplateViewModel
 ) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
@@ -67,22 +72,22 @@ fun AppNavigation(
             },
 
         ) { innerPadding ->
-            NavigationHost(
-                navController = navController,
-                routineViewModel = routineViewModel,
-                thingsViewModel = thingsViewModel,
-                aboutMeViewModel = aboutMeViewModel,
-                modifier = modifier.padding(innerPadding)
+            Home (
+                modifier = modifier.padding(innerPadding),
+                navigateTo = { route -> navController.navigate(route) }
             )
         }
+
     } else {
         // Other screens are displayed without Scaffold wrapper
         NavigationHost(
             navController = navController,
-            routineViewModel = routineViewModel,
             thingsViewModel = thingsViewModel,
             aboutMeViewModel = aboutMeViewModel,
-            modifier = modifier
+            routineViewModel = routineViewModel,
+            dayViewModel = routineDayViewModel,
+            modifier = modifier,
+            dayTemplateViewModel = dayTemplateViewModel
         )
 
 
@@ -94,9 +99,11 @@ fun AppNavigation(
 @Composable
 fun NavigationHost(
     navController: NavHostController,
-    routineViewModel: HabitViewModel,
     thingsViewModel: ThingsViewModel,
     aboutMeViewModel: AboutMeViewModel,
+    routineViewModel: RoutineViewModel,
+    dayViewModel: RoutineDayViewModel,
+    dayTemplateViewModel: DayTemplateViewModel,
     modifier: Modifier = Modifier
 ) {
     NavHost(
@@ -107,9 +114,7 @@ fun NavigationHost(
         composable(Screen.Home.route) {
             Home { route -> navController.navigate(route) }
         }
-        composable(Screen.Routine.route) {
-            RoutineNavApp(routineViewModel = routineViewModel)
-        }
+
         composable(Screen.Things.route) {
             ThingsApp(viewModel = thingsViewModel)
         }
@@ -118,6 +123,13 @@ fun NavigationHost(
         }
         composable(Screen.Test.route) {
             TestOnly()
+        }
+        composable(Screen.Routine.route) {
+            RoutineNavigation(
+                viewModel = routineViewModel ,
+                dayViewModel = dayViewModel ,
+                dayTemplateViewModel = dayTemplateViewModel
+            )
         }
     }
 }

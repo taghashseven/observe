@@ -7,6 +7,8 @@ import androidx.room.TypeConverters
 import androidx.room.TypeConverter
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import co.zw.floki.observe.data.habits.DayTemplate
+import co.zw.floki.observe.data.habits.DayTemplateDao
 import co.zw.floki.observe.data.habits.Routine
 import co.zw.floki.observe.data.habits.RoutineDao
 import co.zw.floki.observe.data.habits.RoutineDay
@@ -24,6 +26,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 object Converters {
 
@@ -43,25 +46,20 @@ object Converters {
     @TypeConverter
     fun toLocalDate(value: String?): LocalDate? = value?.let { LocalDate.parse(it) }
 
-    // List<Routine>
-    @TypeConverter
-    fun fromRoutineList(list: List<Routine>?): String? =
-        list?.joinToString(separator = ";") { routine ->
-            "${routine.name},${routine.description},${routine.weight},${routine.reminder}"
-        }
 
     @TypeConverter
-    fun toRoutineList(value: String?): List<Routine> =
-        value?.split(";")?.mapNotNull { entry ->
-            val parts = entry.split(",")
-            if (parts.size < 4) return@mapNotNull null
-            Routine(
-                name = parts[0],
-                description = parts[1],
-                weight = parts[2].toInt(),
-                reminder = parts[3].takeIf { it.isNotEmpty() }?.let { LocalDateTime.parse(it) }
-            )
-        } ?: emptyList()
+    fun fromRoutineList(value: List<Routine>?): String {
+        return value?.let { json.encodeToString(it) } ?: "[]"
+    }
+
+    @TypeConverter
+    fun toRoutineList(value: String): List<Routine> {
+        return if (value.isBlank()) {
+            emptyList()
+        } else {
+            json.decodeFromString(value)
+        }
+    }
 
     // List<Boolean>
     @TypeConverter
@@ -82,6 +80,11 @@ object Converters {
     }
 
     // for a course
+    @TypeConverter
+    fun fromLongList(value: List<Long>?): String? = json.encodeToString(value ?: emptyList())
+
+    @TypeConverter
+    fun toLongList(value: String?): List<Long> = value?.let { json.decodeFromString(it) } ?: emptyList()
 
 
     @TypeConverter
@@ -98,6 +101,12 @@ object Converters {
     @TypeConverter
     fun toNodeList(value: String?): MutableList<Node> =
         value?.let { json.decodeFromString(it) } ?: mutableListOf()
+
+    @TypeConverter
+    fun fromLocalTime (value : LocalTime?) : String? = value?.toString()
+
+    @TypeConverter
+    fun toLocalTime (value : String?) : LocalTime? = value?.let { LocalTime.parse(it) }
 }
 
 
@@ -107,9 +116,10 @@ object Converters {
         RoutineDay::class,
         RoadmapNode::class,
         AboutMe::class ,
+        DayTemplate::class,
         Course::class,
         Routine::class],
-    version = 4,
+    version = 8 ,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -120,6 +130,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun courseDao(): CourseDao
     abstract fun thingDao(): ThingDao
     abstract fun aboutMeDao(): AboutMeDao
+    abstract fun dayTemplateDao(): DayTemplateDao
 
 
     companion object {
@@ -128,18 +139,3 @@ abstract class AppDatabase : RoomDatabase() {
 }
 
 
-val MIGRATION = object : Migration(3, 4) {
-    override fun migrate(database: SupportSQLiteDatabase) {
-        // Drop the specific table
-        database.execSQL("DROP TABLE IF EXISTS about_me")
-
-        // Recreate the table with the new schema
-        database.execSQL("""
-            CREATE TABLE IF NOT EXISTS about_me (
-                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                about TEXT NOT NULL,
-                tags TEXT NOT NULL
-            )
-        """.trimIndent())
-    }
-}
