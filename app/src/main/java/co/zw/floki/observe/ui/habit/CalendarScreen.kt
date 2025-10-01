@@ -56,7 +56,6 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(
-    onViewDay: (LocalDate) -> Unit,
     routineViewModel: RoutineViewModel = viewModel(factory = RoutineViewModelFactory()),
     routineDayViewModel: RoutineDayViewModel = viewModel(factory = RoutineDayViewModelFactory())
 ) {
@@ -79,7 +78,7 @@ fun CalendarScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Habit Calendar") }
+                title = { Text("") }
             )
         }
     ) { paddingValues ->
@@ -162,6 +161,7 @@ fun CalendarGrid(
     val firstDayOfMonth = currentMonth.atDay(1)
     val startOffset = firstDayOfMonth.dayOfWeek.value % 7
     val totalCells = (daysInMonth + startOffset + 6) / 7 * 7
+    val weeks = totalCells / 7
 
     Column(
         modifier = Modifier.padding(16.dp)
@@ -171,7 +171,7 @@ fun CalendarGrid(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            DayOfWeek.values().forEach { dayOfWeek ->
+            DayOfWeek.entries.forEach { dayOfWeek ->
                 Text(
                     text = dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
                     style = MaterialTheme.typography.bodySmall,
@@ -184,13 +184,11 @@ fun CalendarGrid(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Calendar days grid
-        LazyColumn {
-            items(totalCells / 7) { weekIndex ->
+        // Calendar days grid - Fixed alignment
+        Column {
+            repeat(weeks) { weekIndex ->
                 Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     for (dayIndex in 0..6) {
@@ -213,15 +211,19 @@ fun CalendarGrid(
                                 onClick = { onDateSelected(date) }
                             )
                         } else {
-                            // Empty cell for days outside current month
-                            Box(modifier = Modifier
-                                .padding(2.dp)
-                                .size(40.dp)
+                            // Empty cell for days outside current month - fixed size to match CalendarDay
+                            Box(
+                                modifier = Modifier
+                                    .padding(2.dp)
+                                    .size(40.dp)
                             )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                // Add consistent spacing between weeks
+                if (weekIndex < weeks - 1) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
             }
         }
     }
@@ -462,7 +464,6 @@ fun DayPreviewCard(
 fun CalendarScreenPreview() {
     MaterialTheme {
         CalendarScreen(
-            onViewDay = {} , 
             routineDayViewModel = mockRoutineDayViewModel,
             routineViewModel = mockRoutineViewModel
         )

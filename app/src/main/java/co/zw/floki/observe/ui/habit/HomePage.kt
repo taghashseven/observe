@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -72,16 +73,7 @@ fun HomeScreen(
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        "Habit Tracker",
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                }
-            )
-        }
+
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -93,11 +85,10 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Quick Stats
-            QuickStatsSection(
-                totalRoutines = routines.size,
-                completedToday = todayRoutine?.routineDone?.size ?: 0,
-                totalToday = todayRoutine?.routine?.size ?: 0
+            // Today's Progress
+            TodayProgressSection(
+                todayRoutine = todayRoutine,
+                onNavigateToToday = onNavigateToToday
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -107,17 +98,12 @@ fun HomeScreen(
                 onNavigateToRoutines = onNavigateToRoutines,
                 onNavigateToCalendar = onNavigateToCalendar,
                 onNavigateToAddRoutine = onNavigateToAddRoutine,
-                onNavigateToToday = onNavigateToToday ,
+                onNavigateToToday = {
+                    routineViewModel.navigateTo(RoutineScreen.DayView)
+                } ,
                 navigateTo = routineViewModel::navigateTo
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Today's Progress
-            TodayProgressSection(
-                todayRoutine = todayRoutine,
-                onNavigateToToday = onNavigateToToday
-            )
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -155,70 +141,60 @@ fun WelcomeSection() {
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
+
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Ready to build better habits today?",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-            )
-            Text(
-                text = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d")),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
-            )
+            AtomicHabitsMotivation()
+
         }
     }
 }
 
 @Composable
-fun QuickStatsSection(
-    totalRoutines: Int,
-    completedToday: Int,
-    totalToday: Int
-) {
-    Text(
-        text = "Quick Stats",
-        style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(horizontal = 16.dp)
+fun AtomicHabitsMotivation() {
+    val motivations = listOf(
+        "You should be far more concerned with your current trajectory than with your current results.",
+        "The most effective way to change your habits is to focus not on what you want to achieve, but on who you wish to become.",
+        "Every day, in every way, I am getting better and better.",
+        "The goal is not to read a book, the goal is to become a reader.",
+        "True behavior change is identity change.",
+        "The most practical way to change who you are is to change what you do.",
+        "Your behaviors are usually a reflection of your identity.",
+        "The real reason habits matter is because they can change your beliefs about yourself.",
+        "The process of building habits is actually the process of becoming yourself.",
+        "The biggest barrier to positive change at any level is identity conflict.",
+        "Improvements are only temporary until they become part of who you are.",
+        "The more you repeat a behavior, the more you reinforce the identity associated with that behavior.",
+        "Your identity emerges out of your habits.",
+        "Each habit not only gets results but also teaches you something far more important: to trust yourself.",
+        "You start to believe you can actually accomplish these things.",
+        "The focus should always be on becoming that type of person, not getting a particular outcome.",
+        "Behavior that is incongruent with the self will not last.",
+        "It is a simple two-step process: Decide the type of person you want to be. Prove it to yourself with small wins.",
+        "Your identity is literally your 'repeated beingness'.",
+        "The more deeply a thought or action is tied to your identity, the more difficult it is to change it.",
+        "Progress requires unlearning. Becoming the best version of yourself requires you to continuously edit your beliefs.",
+        "The ultimate form of intrinsic motivation is when a habit becomes part of your identity.",
+        "It is one thing to say I'm the type of person who wants this. It's something very different to say I'm the type of person who is this.",
+        "The biggest and most common mistake people make is not changing the underlying identity behind their habits.",
+        "Your habits shape your identity, and your identity shapes your habits.",
+        "The more you let a belief define you, the less capable you become of changing it.",
+        "You are what you repeatedly do, and thus your identity is formed by your habits.",
+        "The most powerful outcomes of any habit are the beliefs it instills in you.",
+        "When your behavior and your identity are fully aligned, you are no longer pursuing behavior change.",
+        "You are simply acting like the person you already believe yourself to be."
     )
 
-    Spacer(modifier = Modifier.height(12.dp))
+    val randomMotivation = motivations.random()
 
-    LazyRow(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            StatCard(
-                title = "Total Routines",
-                value = totalRoutines.toString(),
-                icon = Icons.Default.PlaylistAdd,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-        item {
-            StatCard(
-                title = "Today's Progress",
-                value = "$completedToday/$totalToday",
-                icon = Icons.Default.CheckCircle,
-                color = MaterialTheme.colorScheme.secondary
-            )
-        }
-        item {
-            val completionRate = if (totalToday > 0) {
-                (completedToday.toFloat() / totalToday * 100).toInt()
-            } else {
-                0
-            }
-            StatCard(
-                title = "Completion Rate",
-                value = "$completionRate%",
-                icon = Icons.Default.TrendingUp,
-                color = MaterialTheme.colorScheme.tertiary
-            )
-        }
-    }
+    Text(
+        text = randomMotivation,
+        style = MaterialTheme.typography.bodyMedium,
+        fontStyle = FontStyle.Italic,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding( vertical = 8.dp)
+    )
 }
 
 @Composable
@@ -299,6 +275,14 @@ fun QuickActionsSection(
     ) {
         item {
             QuickActionCard(
+                title = "Today",
+                icon = Icons.Default.Schedule,
+                onClick = onNavigateToToday
+            )
+        }
+
+        item {
+            QuickActionCard(
                 title = "My Routines",
                 icon = Icons.Default.PlaylistAdd,
                 onClick = onNavigateToRoutines
@@ -318,13 +302,7 @@ fun QuickActionsSection(
                 onClick = onNavigateToAddRoutine
             )
         }
-        item {
-            QuickActionCard(
-                title = "Today's Tasks",
-                icon = Icons.Default.Schedule,
-                onClick = onNavigateToToday
-            )
-        }
+
         item {
             QuickActionCard(
                 title = "Templates",

@@ -57,7 +57,6 @@ interface RoutineDayDao {
     @Query("SELECT * FROM routines_day")
     fun getAll() : Flow<List<RoutineDay>>
 
-
     //insert
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(routineDay : RoutineDay)
@@ -65,6 +64,10 @@ interface RoutineDayDao {
     //delete
     @Delete
     suspend fun delete(routineDay : RoutineDay)
+
+    @Query("SELECT * FROM routines_day WHERE date = :date")
+    suspend fun getDay(date : LocalDate) : RoutineDay?
+
 }
 
 interface RoutineDayRepository {

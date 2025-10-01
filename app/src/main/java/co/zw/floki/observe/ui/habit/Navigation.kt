@@ -76,7 +76,6 @@ fun RoutineNavigation(
             CalendarScreen(
                 routineViewModel = viewModel,
                 routineDayViewModel = dayViewModel ,
-                onViewDay = {}
             )
         }
 

@@ -37,6 +37,7 @@ import co.zw.floki.observe.ui.habit.RoutineDayViewModel
 import co.zw.floki.observe.ui.habit.RoutineNavigation
 import co.zw.floki.observe.ui.habit.RoutineViewModel
 import co.zw.floki.observe.ui.permissions.PermissionManager
+import co.zw.floki.observe.ui.test.TestAlarm
 import co.zw.floki.observe.ui.thing.ThingsApp
 import co.zw.floki.observe.ui.thing.ThingsViewModel
 
@@ -47,6 +48,7 @@ sealed class Screen(val route: String, val title: String) {
     object Things : Screen("things", "Things to Observe")
     object AboutMe : Screen("aboutMe", "About Me")
     object Test : Screen("test", "Test")
+
 }
 
 @Composable
@@ -56,11 +58,11 @@ fun AppNavigation(
     aboutMeViewModel: AboutMeViewModel ,
     routineViewModel: RoutineViewModel ,
     routineDayViewModel: RoutineDayViewModel ,
-    dayTemplateViewModel: DayTemplateViewModel
+    dayTemplateViewModel: DayTemplateViewModel ,
+    startDestination: String = Screen.Home.route
 ) {
     val navController = rememberNavController()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
-    val context = LocalContext.current
 
     PermissionManager("android.permission.POST_NOTIFICATIONS")
 
@@ -87,7 +89,8 @@ fun AppNavigation(
             routineViewModel = routineViewModel,
             dayViewModel = routineDayViewModel,
             modifier = modifier,
-            dayTemplateViewModel = dayTemplateViewModel
+            dayTemplateViewModel = dayTemplateViewModel ,
+            startDestination = startDestination
         )
 
 
@@ -104,11 +107,12 @@ fun NavigationHost(
     routineViewModel: RoutineViewModel,
     dayViewModel: RoutineDayViewModel,
     dayTemplateViewModel: DayTemplateViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier ,
+    startDestination: String
 ) {
     NavHost(
         navController = navController,
-        startDestination = Screen.Home.route,
+        startDestination = startDestination,
         modifier = modifier
     ) {
         composable(Screen.Home.route) {
@@ -122,7 +126,7 @@ fun NavigationHost(
             AboutMeApp(viewModel = aboutMeViewModel)
         }
         composable(Screen.Test.route) {
-            TestOnly()
+            TestAlarm()
         }
         composable(Screen.Routine.route) {
             RoutineNavigation(
@@ -161,7 +165,8 @@ fun Home(
     val items = listOf(
         "Routine" to Screen.Routine.route to Icons.Default.Checklist,
         "Things" to Screen.Things.route to Icons.Default.ViewList ,
-        "About Me" to Screen.AboutMe.route to Icons.Default.Home
+        "About Me" to Screen.AboutMe.route to Icons.Default.Home ,
+        "Test" to Screen.Test.route to Icons.Default.Home
     )
 
     Column(

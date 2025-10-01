@@ -39,6 +39,10 @@
         <!-- Alarm BroadcastReceiver -->
         <receiver android:name=".data.habits.DailyAlarmReceiver"/>
 
+        <receiver
+            android:name=".business.AlarmReceiver"
+            android:exported="false" />
+
         <!-- Optional: BootReceiver to reschedule alarms -->
         <receiver android:name=".data.habits.BootReceiver"
             android:exported="true">

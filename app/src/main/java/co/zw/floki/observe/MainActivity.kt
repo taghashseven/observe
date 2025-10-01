@@ -55,6 +55,9 @@ class MainActivity : ComponentActivity() {
         DayTemplateViewModelFactory()
     }
 
+    val targetedRoute = if(intent?.getStringExtra("routeName") != null )  Screen.Routine.route else Screen.Home.route
+
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -67,7 +70,8 @@ class MainActivity : ComponentActivity() {
                         aboutMeViewModel = aboutMeViewModel ,
                         routineDayViewModel=routineDayViewModel ,
                         routineViewModel = routineViewModel,
-                        dayTemplateViewModel = dayTemplateViewModel
+                        dayTemplateViewModel = dayTemplateViewModel ,
+                        startDestination = targetedRoute
                     )
                 }
             }
