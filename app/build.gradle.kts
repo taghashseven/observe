@@ -41,6 +41,12 @@ android {
     }
 }
 
+configurations.all {
+    resolutionStrategy {
+        force("org.tensorflow:tensorflow-lite:2.17.0")
+    }
+}
+
 dependencies {
 
     implementation(libs.androidx.core.ktx)
@@ -88,6 +94,10 @@ dependencies {
 
     // coil
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+
+    // data store
+    implementation("androidx.datastore:datastore-preferences:1.1.7")
 
 }
 

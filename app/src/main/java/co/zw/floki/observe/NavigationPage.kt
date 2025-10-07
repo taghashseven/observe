@@ -36,6 +36,7 @@ import co.zw.floki.observe.ui.habit.DayTemplateViewModel
 import co.zw.floki.observe.ui.habit.RoutineDayViewModel
 import co.zw.floki.observe.ui.habit.RoutineNavigation
 import co.zw.floki.observe.ui.habit.RoutineViewModel
+import co.zw.floki.observe.ui.launcher.RoutineLauncherScreen
 import co.zw.floki.observe.ui.permissions.PermissionManager
 import co.zw.floki.observe.ui.test.TestAlarm
 import co.zw.floki.observe.ui.thing.ThingsApp
@@ -126,7 +127,7 @@ fun NavigationHost(
             AboutMeApp(viewModel = aboutMeViewModel)
         }
         composable(Screen.Test.route) {
-            TestAlarm()
+            RoutineLauncherScreen()
         }
         composable(Screen.Routine.route) {
             RoutineNavigation(

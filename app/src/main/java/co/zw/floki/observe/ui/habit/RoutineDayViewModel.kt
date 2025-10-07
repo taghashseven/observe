@@ -32,6 +32,15 @@ class RoutineDayViewModel(
     private val _currentDay = MutableStateFlow(RoutineDay())
     val currentDay: StateFlow<RoutineDay> = _currentDay.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            val today = dayRepository.getDay(java.time.LocalDate.now())
+            if (today != null) {
+                _currentDay.value = today
+            }
+        }
+    }
+
     val routineDays = dayRepository.getAll()
         .stateIn(
             scope = viewModelScope,

@@ -26,7 +26,7 @@ data class RoutineDay(
     @Serializable(with = LocalDateSerializer::class)
     val date : LocalDate = LocalDate.now() ,
     val routine: List<Routine> = emptyList()  ,
-    val routineDone : List<String> = emptyList()
+    val routineDone : List<String> = emptyList() ,
 )
 
 
@@ -61,6 +61,7 @@ interface RoutineDayDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(routineDay : RoutineDay)
 
+
     //delete
     @Delete
     suspend fun delete(routineDay : RoutineDay)
@@ -76,6 +77,9 @@ interface RoutineDayRepository {
 
     suspend fun insert(routineDay: RoutineDay) : Result<Unit>
     suspend fun delete(routineDay: RoutineDay) : Result<Unit>
+
+    suspend fun getDay(date : LocalDate) : RoutineDay?
+
 
 }
 
@@ -96,6 +100,10 @@ val mockRoutineDayRepository = object : RoutineDayRepository {
     override suspend fun delete(routineDay: RoutineDay): Result<Unit> {
         flow.value = flow.value.filter { it.date != routineDay.date }
         return Result.success(Unit)
+    }
+
+    override suspend fun getDay(date: LocalDate): RoutineDay? {
+        return flow.value.find { it.date == date }
     }
 
 
@@ -129,5 +137,6 @@ class RoutineDayRepositoryImpl(
         }
 
 
+    override suspend fun getDay(date: LocalDate): RoutineDay? = dao.getDay(date)
 
 }

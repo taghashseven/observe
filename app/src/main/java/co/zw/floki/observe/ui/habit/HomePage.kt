@@ -88,7 +88,10 @@ fun HomeScreen(
             // Today's Progress
             TodayProgressSection(
                 todayRoutine = todayRoutine,
-                onNavigateToToday = onNavigateToToday
+                onNavigateToToday = {
+                    routineViewModel.navigateTo(RoutineScreen.DayView)
+                    routineDayViewModel.setCurrentDay(todayRoutine?: RoutineDay(date = LocalDate.now(), routine = routines))
+                }
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -100,6 +103,7 @@ fun HomeScreen(
                 onNavigateToAddRoutine = onNavigateToAddRoutine,
                 onNavigateToToday = {
                     routineViewModel.navigateTo(RoutineScreen.DayView)
+                    routineDayViewModel.setCurrentDay(todayRoutine?: RoutineDay(date = LocalDate.now()))
                 } ,
                 navigateTo = routineViewModel::navigateTo
             )
@@ -197,60 +201,6 @@ fun AtomicHabitsMotivation() {
     )
 }
 
-@Composable
-fun StatCard(
-    title: String,
-    value: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    color: androidx.compose.ui.graphics.Color
-) {
-    Card(
-        modifier = Modifier
-            .width(140.dp)
-            .height(100.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(color.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = title,
-                        tint = color,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            Column {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-            }
-        }
-    }
-}
 
 @Composable
 fun QuickActionsSection(
@@ -277,7 +227,9 @@ fun QuickActionsSection(
             QuickActionCard(
                 title = "Today",
                 icon = Icons.Default.Schedule,
-                onClick = onNavigateToToday
+                onClick = {
+                    onNavigateToToday()
+                }
             )
         }
 
@@ -309,6 +261,16 @@ fun QuickActionsSection(
                 icon = Icons.Default.Schedule,
                 onClick = {
                     navigateTo(RoutineScreen.TemplateList)
+                }
+            )
+        }
+
+        item {
+            QuickActionCard(
+                title = "Settings",
+                icon = Icons.Default.CheckCircle, // you can use Icons.Default.Settings if added
+                onClick = {
+                    navigateTo(RoutineScreen.Settings)
                 }
             )
         }

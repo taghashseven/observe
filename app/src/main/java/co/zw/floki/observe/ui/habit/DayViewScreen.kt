@@ -1,6 +1,9 @@
 package co.zw.floki.observe.ui.habit
 
+import android.util.Log
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
@@ -33,12 +37,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import co.zw.floki.observe.Screen
 import co.zw.floki.observe.data.habits.Routine
 import co.zw.floki.observe.data.habits.RoutineDay
 import java.time.LocalDate
@@ -55,6 +63,10 @@ fun DayViewScreen(
     val currentDay by routineDayViewModel.currentDay.collectAsState()
     val uiState by routineDayViewModel.uiState.collectAsState()
 
+    var showRoutine by remember { mutableStateOf(false) }
+
+    var selectedRoutine by remember { mutableStateOf<Routine>(Routine()) }
+    var showTimePicker by remember { mutableStateOf(false) }
 
 
     Scaffold(
@@ -62,7 +74,7 @@ fun DayViewScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = currentDay.date.format(DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy")),
+                        text = currentDay.date.format(DateTimeFormatter.ofPattern("EEE, d MMM, yyyy")),
                         style = MaterialTheme.typography.headlineSmall
                     )
                 },
@@ -74,14 +86,31 @@ fun DayViewScreen(
                 actions = {
                     IconButton(
                         onClick = {
-                            routineViewModel.navigateTo(RoutineScreen.EditDay)
+                            routineViewModel.navigateTo(RoutineScreen.DayTemplateEdit)
+                            onEditDay(currentDay.date)
+                            Log.d("nav to day edit " ,"to day edit")
                         }
                     ) {
                         Icon(Icons.Default.Edit, contentDescription = "Edit Day")
                     }
                 }
             )
+        } ,
+        floatingActionButton = {
+            IconButton(
+                onClick = {
+                    selectedRoutine = Routine()
+                    Log.d("DayViewScreen", "onEditDay: $currentDay")
+                    showRoutine = true
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Edit Day"
+                )
+            }
         }
+
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -118,10 +147,65 @@ fun DayViewScreen(
 
                             routineDayViewModel.insert(updatedRoutineDay)
                         },
-                        isLoading = uiState.eachDayLoading.isNotEmpty()
+                        isLoading = uiState.eachDayLoading.isNotEmpty() ,
+                        onSelectRoutine = {
+                            selectedRoutine = it
+                            showRoutine = true
+                        }
                     )
                 }
             }
+        }
+    }
+
+    AnimatedVisibility(showRoutine) {
+        Scaffold (
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = "Routine",
+                            style = MaterialTheme.typography.headlineSmall
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = {
+                            // save the routine
+                            showRoutine = false
+                        }) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        }
+                    }
+                )
+            }
+        ){ paddingValues ->
+            RoutineEditForm(
+                name = selectedRoutine.name,
+                description = selectedRoutine.description,
+                weight = selectedRoutine.weight.toString(),
+                reminder = selectedRoutine.reminder,
+                onNameChange = {
+                    selectedRoutine = selectedRoutine.copy(name = it)
+                },
+                onDescriptionChange = {
+                    selectedRoutine = selectedRoutine.copy(description = it)
+                },
+                onWeightChange = {
+                    selectedRoutine = selectedRoutine.copy(weight = it.toIntOrNull() ?: 1)
+                },
+                onReminderChange = {
+                    selectedRoutine = selectedRoutine.copy(reminder = it)
+                },
+                onShowTimePicker = {
+                    showTimePicker = true
+                },
+                onSave = {
+
+                },
+                isLoading = false ,
+                modifier = Modifier.padding(paddingValues)
+
+            )
         }
     }
 }
@@ -130,6 +214,7 @@ fun DayViewScreen(
 fun DayRoutineList(
     routineDay: RoutineDay?,
     onToggleRoutine: (Routine, Boolean) -> Unit,
+    onSelectRoutine :  (Routine) -> Unit = {} ,
     isLoading: Boolean
 ) {
     val completedRoutines = routineDay?.routine?.filter { routine ->
@@ -190,7 +275,8 @@ fun DayRoutineList(
                     routine = routine,
                     isCompleted = false,
                     onToggle = { onToggleRoutine(routine, true) },
-                    isLoading = isLoading
+                    isLoading = isLoading  ,
+                    onSelectRoutine = { onSelectRoutine(routine) }
                 )
             }
         }
@@ -312,7 +398,8 @@ fun DayRoutineItem(
     routine: Routine,
     isCompleted: Boolean,
     onToggle: () -> Unit,
-    isLoading: Boolean
+    isLoading: Boolean ,
+    onSelectRoutine : () -> Unit = {}
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -325,6 +412,9 @@ fun DayRoutineItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .clickable{
+                    onSelectRoutine()
+                }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

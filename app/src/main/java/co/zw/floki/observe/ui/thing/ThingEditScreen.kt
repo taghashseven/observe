@@ -128,6 +128,7 @@ fun ThingEditScreen(
                                                 MimeTypeMap.getSingleton().getExtensionFromMimeType(it)
                                             } ?: "jpg"
                                             val file = File(dir, "$fileName.$extension")
+                                            Log.d("images files" , "$file")
                                             saveToFile(context, uri, file)
                                             newImagePaths.add(file.absolutePath)
                                         }

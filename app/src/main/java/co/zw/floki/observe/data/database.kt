@@ -119,7 +119,7 @@ object Converters {
         DayTemplate::class,
         Course::class,
         Routine::class],
-    version = 8 ,
+    version = 9 ,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -132,10 +132,14 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun aboutMeDao(): AboutMeDao
     abstract fun dayTemplateDao(): DayTemplateDao
 
-
     companion object {
         const val DATABASE_NAME = "observe.db"
     }
 }
 
-
+val MIGRATION = object : Migration(8, 9) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        // Add new column with default value
+        database.execSQL("ALTER TABLE routines ADD COLUMN duration INTEGER NOT NULL DEFAULT 0")
+    }
+}

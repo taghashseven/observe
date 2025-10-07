@@ -50,6 +50,8 @@ import co.zw.floki.observe.data.habits.Routine
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
+
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RoutineEditScreen(
@@ -411,6 +413,31 @@ fun TimePickerDialog(
             }
         }
     )
+}
+
+
+@Composable
+fun PerRoutineView(modifier: Modifier = Modifier) {
+        RoutineEditForm(
+            name = "",
+            description = "",
+            weight = "",
+            reminder = null,
+            onNameChange = {},
+            onDescriptionChange = {},
+            onWeightChange = {},
+            onReminderChange = {},
+            onShowTimePicker = {},
+            onSave = {},
+            isLoading = false ,
+            modifier = modifier
+        )
+}
+
+@Preview
+@Composable
+private fun PreviewTest() {
+    PerRoutineView()
 }
 
 // Extension function for time formatting

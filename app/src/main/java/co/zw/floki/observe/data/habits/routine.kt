@@ -27,7 +27,8 @@ data class Routine (
     val description : String = "" ,
     val weight : Int = 0  ,
     @Serializable(with = LocalTImeSerializer::class)
-    val reminder : LocalTime? = null
+    val reminder : LocalTime? = null ,
+    val duration : Int = 0 , // in minutes .
 )
 
 val sampleRoutines = listOf(

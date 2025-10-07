@@ -18,7 +18,8 @@ enum class RoutineScreen {
     DayView ,
     DayTemplateEdit ,
     TemplateList ,
-    EditDay
+    EditDay ,
+    Settings ,
 
 }
 
@@ -122,6 +123,9 @@ fun RoutineNavigation(
            )
         }
 
+        RoutineScreen.Settings -> {
+            SettingsPage()
+        }
     }
     }
 

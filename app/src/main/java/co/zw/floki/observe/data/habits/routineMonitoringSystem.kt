@@ -14,6 +14,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import co.zw.floki.observe.App
+import co.zw.floki.observe.util.getAlarmTimeBlocking
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
@@ -29,8 +30,21 @@ class DailyAlarmReceiver : BroadcastReceiver() {
         val worker = OneTimeWorkRequestBuilder<DailyWorker>()
             .build()
         WorkManager.getInstance(context).enqueue(worker)
+
+        // schedule for tomorrow
+
     }
 }
+
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        // Make sure this is the boot completed action
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            DailyAlarmScheduler.scheduleAlarm(context)
+        }
+    }
+}
+
 
 object DailyAlarmScheduler {
 
@@ -49,10 +63,12 @@ object DailyAlarmScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val alarmTime = getAlarmTimeBlocking(context)
+
         val calendar = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 5)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
+            set(Calendar.HOUR_OF_DAY, alarmTime?.hour ?: 5)
+            set(Calendar.MINUTE, alarmTime?.minute ?: 0)
+            set(Calendar.SECOND, 0 )
             if (before(Calendar.getInstance())) {
                 add(Calendar.DAY_OF_MONTH, 1)
             }
@@ -104,11 +120,3 @@ class RoutineWorker(context : Context , params : WorkerParameters) : CoroutineWo
 
 }
 
-class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        // Make sure this is the boot completed action
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            DailyAlarmScheduler.scheduleAlarm(context)
-        }
-    }
-}

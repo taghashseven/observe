@@ -11,13 +11,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import co.zw.floki.observe.App
 import co.zw.floki.observe.data.habits.NotificationHelper
+import co.zw.floki.observe.util.getAlarmTime
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 // broadcast receiver
-
-// should recceiver alarm broadcast
 
 class AlarmReceiver : BroadcastReceiver()  {
 
@@ -27,7 +27,6 @@ class AlarmReceiver : BroadcastReceiver()  {
         val worker = OneTimeWorkRequestBuilder<DayPlanner>().build()
         WorkManager.getInstance(context!!).enqueue(worker)
     }
-
 }
 
 
@@ -36,6 +35,17 @@ class DayPlanner (
     params : WorkerParameters
 ) : CoroutineWorker (applicationContext , params){
 
+    suspend fun setAlarmForTomorrow(){
+
+        val time = getAlarmTime(applicationContext)
+            .first()
+
+        time?.let {
+            AlarmSchedulerHelper.setAlarm(applicationContext , time)
+        }
+
+    }
+
 
     override suspend fun doWork(): Result {
         // get the day
@@ -43,10 +53,11 @@ class DayPlanner (
         // for each of that routine set a worker at that time
 
         Log.d("testAlarm" ,"day planner in action ")
-
+        setAlarmForTomorrow()
         return try {
             // --- Your existing logic is now inside the try block ---
             val day = App.database.routineDayDao().getDay(LocalDate.now())
+
 
             day?.let {
                 val routines = it.routine.filter { it.reminder != null }

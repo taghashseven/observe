@@ -3,6 +3,7 @@ package co.zw.floki.observe
 import android.app.Application
 import androidx.room.Room
 import co.zw.floki.observe.data.AppDatabase
+import co.zw.floki.observe.data.MIGRATION
 import co.zw.floki.observe.data.habits.DailyAlarmScheduler
 
 class App : Application() {
@@ -23,7 +24,7 @@ class App : Application() {
             AppDatabase::class.java,
             AppDatabase.DATABASE_NAME
         )
-            .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6 , 7 , 8 )
+            .addMigrations(MIGRATION)
             .build()
         // if the routine table is empty, insert sample data
         // setup alarm system
